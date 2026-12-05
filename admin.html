@@ -15,7 +15,7 @@
 <header>
   <div class="topbar">
     <div class="brand">兰州大学澳大利亚校友会<small>Lanzhou University Alumni Association in Australia · laaa.au</small></div>
-    <nav><a href="index.html">首页</a><a href="about.html">关于</a><a href="news.html">新闻</a><a href="events.html">活动</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="contact.html">联系</a></nav>
+    <nav><a href="index.html">首页</a><a href="about.html">关于</a><a href="news.html">新闻</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="contact.html">联系</a></nav>
   </div>
 </header>
 
@@ -126,23 +126,21 @@
           <button class="btn secondary" type="button" data-member-filter="approved">已通过</button>
           <button class="btn secondary" type="button" data-member-filter="rejected">已拒绝</button>
         </p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px">
+          <div style="flex:1;min-width:120px"><label for="member-q-name">姓名</label><input id="member-q-name" autocomplete="off" placeholder="例如 张璐"></div>
+          <div style="flex:1;min-width:120px"><label for="member-q-city">城市</label><input id="member-q-city" autocomplete="off" placeholder="例如 Melbourne"></div>
+          <div style="flex:1;min-width:110px"><label for="member-q-year">毕业年份</label><input id="member-q-year" type="number" min="1950" max="2100" placeholder="例如 2005"></div>
+          <div style="flex:1;min-width:140px"><label for="member-q-faculty">院系 / 专业</label><input id="member-q-faculty" autocomplete="off" placeholder="例如 管理学院"></div>
+        </div>
+        <p style="margin-top:14px">
+          <button class="btn secondary" type="button" id="member-search">检索</button>
+          <button class="btn secondary" type="button" id="member-clear">清空条件</button>
+          <span class="hint">几个条件可以一起用（同时符合才列出来），只填一个也行。</span>
+        </p>
         <div id="member-list" style="margin-top:14px"></div>
         <div class="msg" id="member-msg" role="status"></div>
       </div>
 
-      <div class="card">
-        <h3>发布活动</h3>
-        <form id="event-publish-form">
-          <label for="pub-title">活动标题 <span>*</span></label><input id="pub-title" required maxlength="200">
-          <label for="pub-desc">活动介绍</label><textarea id="pub-desc" maxlength="5000"></textarea>
-          <label for="pub-date">活动时间（墨尔本时间） <span>*</span></label><input id="pub-date" type="datetime-local" required>
-          <label for="pub-location">地点</label><input id="pub-location" maxlength="200" placeholder="例如 Melbourne CBD，具体地址发布时填写">
-          <label for="pub-capacity">人数上限（留空 = 不限）</label><input id="pub-capacity" type="number" min="1">
-          <label for="pub-deadline">报名截止（墨尔本时间，选填）</label><input id="pub-deadline" type="datetime-local">
-          <p style="margin-top:14px"><button class="btn secondary" type="submit">发布活动</button></p>
-          <div class="msg" id="pub-msg" role="status"></div>
-        </form>
-      </div>
       </div><!-- /admin-tools -->
     </div>
   </section>
@@ -419,8 +417,18 @@ async function loadMembers(filter) {
   const box = document.getElementById('member-list');
   const msg = document.getElementById('member-msg');
   try {
-    const q = filter ? '?status=' + encodeURIComponent(filter) : '';
-    const r = await fetch('/api/admin/members' + q, { headers: { 'X-Admin-Token': document.getElementById('admin-token').value.trim() } });
+    const params = new URLSearchParams();
+    if (filter) params.set('status', filter);
+    const qName = document.getElementById('member-q-name').value.trim();
+    const qCity = document.getElementById('member-q-city').value.trim();
+    const qYear = document.getElementById('member-q-year').value.trim();
+    const qFaculty = document.getElementById('member-q-faculty').value.trim();
+    if (qName) params.set('name', qName);
+    if (qCity) params.set('city', qCity);
+    if (qYear) params.set('grad_year', qYear);
+    if (qFaculty) params.set('faculty', qFaculty);
+    const qs = params.toString();
+    const r = await fetch('/api/admin/members' + (qs ? '?' + qs : ''), { headers: { 'X-Admin-Token': document.getElementById('admin-token').value.trim() } });
     const d = await r.json();
     if (!d.ok) { showMsg(msg, false, d.error || '加载失败'); return; }
     cachedMembers = d.members || [];
@@ -495,17 +503,11 @@ document.querySelectorAll('[data-member-filter]').forEach((btn) => btn.addEventL
   currentMemberFilter = btn.dataset.memberFilter;
   loadMembers(currentMemberFilter);
 }));
-
-document.getElementById('event-publish-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const msg = document.getElementById('pub-msg');
-  const cap = document.getElementById('pub-capacity').value;
-  try {
-    const r = await fetch('/api/admin/publish-event', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ title: document.getElementById('pub-title').value.trim(), description: document.getElementById('pub-desc').value.trim(), event_date: document.getElementById('pub-date').value, location: document.getElementById('pub-location').value.trim(), capacity: cap === '' ? null : Number(cap), registration_deadline: document.getElementById('pub-deadline').value || null, created_by: adminName() }) });
-    const d = await r.json();
-    showMsg(msg, d.ok, d.ok ? d.message : (d.error || '发布失败'));
-    if (d.ok) e.target.reset();
-  } catch { showMsg(msg, false, '发布失败，请稍后再试'); }
+document.getElementById('member-search').addEventListener('click', () => loadMembers(currentMemberFilter));
+document.getElementById('member-clear').addEventListener('click', () => {
+  ['member-q-name', 'member-q-city', 'member-q-year', 'member-q-faculty'].forEach((id) => { document.getElementById(id).value = ''; });
+  currentMemberFilter = '';
+  loadMembers('');
 });
 
 // 微信公众号同步：状态 / 预览 / 立即同步

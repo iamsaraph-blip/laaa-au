@@ -36,35 +36,6 @@ CREATE TABLE IF NOT EXISTS members (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- 活动
-CREATE TABLE IF NOT EXISTS events (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  title TEXT NOT NULL,                   -- 活动标题
-  description TEXT,                      -- 活动介绍
-  event_date TEXT NOT NULL,              -- 活动日期时间（UTC，ISO 8601；展示转 Melbourne 时间）
-  location TEXT,                         -- 地点，例如 Melbourne CBD（待理事发布时填写）
-  capacity INTEGER,                      -- 人数上限，NULL = 不限
-  registration_deadline TEXT,            -- 报名截止（UTC，ISO 8601）
-  status TEXT NOT NULL DEFAULT 'draft'
-    CHECK (status IN ('draft', 'published', 'cancelled')),
-  -- 草稿 draft 不对外显示；只有 published 才出现在网站上
-  created_by TEXT,                       -- 发布人（理事姓名或管理员账号）
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
--- 活动报名
-CREATE TABLE IF NOT EXISTS event_registrations (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  event_id INTEGER NOT NULL REFERENCES events(id),
-  name TEXT NOT NULL,                    -- 报名人姓名
-  email TEXT NOT NULL,                   -- 报名人邮箱
-  wechat TEXT,                           -- 报名人微信（可选）
-  guests INTEGER NOT NULL DEFAULT 0,     -- 随行人数（0 = 仅本人）
-  note TEXT,                             -- 备注，例如 饮食要求
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
 -- 新闻动态
 CREATE TABLE IF NOT EXISTS news (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -148,12 +119,6 @@ CREATE INDEX IF NOT EXISTS idx_members_city
   ON members(city);
 CREATE INDEX IF NOT EXISTS idx_members_email
   ON members(email);
-CREATE INDEX IF NOT EXISTS idx_events_status_date
-  ON events(status, event_date);
-CREATE INDEX IF NOT EXISTS idx_registrations_event
-  ON event_registrations(event_id);
-CREATE INDEX IF NOT EXISTS idx_registrations_email
-  ON event_registrations(email);
 CREATE INDEX IF NOT EXISTS idx_news_status_published
   ON news(status, published_at);
 CREATE INDEX IF NOT EXISTS idx_sends_campaign

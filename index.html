@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>首页 | 兰州大学澳大利亚校友会</title>
-<meta name="description" content="兰州大学澳大利亚校友会（laaa.au）：校友联络、活动报名、入会申请。网站由校友自助注册，理事共同审核。">
+<meta name="description" content="兰州大学澳大利亚校友会（laaa.au）：校友联络、入会申请。网站由校友自助注册，理事共同审核。">
 <link rel="stylesheet" href="style.css">
 <script src="site.js"></script>
 </head>
@@ -13,7 +13,7 @@
 <header>
   <div class="topbar">
     <div class="brand">兰州大学澳大利亚校友会<small>Lanzhou University Alumni Association in Australia · laaa.au</small></div>
-    <nav><a href="index.html" class="active">首页</a><a href="about.html">关于</a><a href="news.html">新闻</a><a href="events.html">活动</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="contact.html">联系</a></nav>
+    <nav><a href="index.html" class="active">首页</a><a href="about.html">关于</a><a href="news.html">新闻</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="contact.html">联系</a></nav>
   </div>
 </header>
 
@@ -24,7 +24,6 @@
     <p>我们在澳大利亚的兰大人，互相联络、互相帮助。无论你在墨尔本、悉尼还是其他城市，毕业于哪一年、哪个院系，都欢迎加入。</p>
     <div class="btnrow">
       <a class="btn" href="join.html">加入校友会</a>
-      <a class="btn ghost" href="events.html">查看活动</a>
     </div>
   </div>
 </div>
@@ -75,14 +74,6 @@
     </div>
   </section>
 
-  <section>
-    <div class="wrap">
-      <h2>近期活动</h2>
-      <p class="sub">Events — 报名免费</p>
-      <div id="events-list"><div class="empty"><strong>暂无活动</strong>理事发布活动后，会显示在这里，并开放报名。</div></div>
-      <p class="more"><a href="events.html">查看全部活动并报名 →</a></p>
-    </div>
-  </section>
 
 </main>
 
@@ -103,17 +94,7 @@ async function loadNewsLatest() {
     box.innerHTML = d.news.slice(0, 3).map((n) => newsCard(n, true)).join('');
   } catch { /* 离线打开时保持空状态 */ }
 }
-async function loadEventsLatest() {
-  const box = document.getElementById('events-list');
-  try {
-    const r = await fetch('/api/events');
-    const d = await r.json();
-    if (!d.ok || !d.events || d.events.length === 0) return;
-    box.innerHTML = d.events.slice(0, 3).map(eventCard).join('');
-  } catch { /* 离线打开时保持空状态 */ }
-}
 loadNewsLatest();
-loadEventsLatest();
 </script>
 </body>
 </html>

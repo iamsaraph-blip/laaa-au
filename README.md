@@ -10,29 +10,26 @@
 
 | 文件 | 作用 |
 |---|---|
-| `index.html` + `about.html` + `news.html` + `events.html` + `join.html` + `directory.html` + `contact.html` + `admin.html` | 网站前端（分页面）：首页、关于、新闻、活动及报名、入会申请、会员名录、联系我们、理事管理区。各页面引用相对路径的 `style.css` / `site.js`，部署时整个文件夹一起上传 |
+| `index.html` + `about.html` + `news.html` + `join.html` + `directory.html` + `contact.html` + `admin.html` | 网站前端（分页面）：首页、关于、新闻、入会申请、会员名录、联系我们、理事管理区。各页面引用相对路径的 `style.css` / `site.js`，部署时整个文件夹一起上传 |
 | `email.html` | 理事群发邮件页：选收件人、写主题正文、预览、发测试邮件、正式群发 |
 | `unsubscribe.html` | 退订页：收件人点邮件底部的退订链接后打开，确认退订 |
 | `functions/api/admin/send-email.js` | 群发邮件后端：调 Resend API 逐封发送，记发送记录，管每天/每月额度 |
 | `functions/api/admin/email-recipients.js` | 群发前查预计收件人数和剩余额度（不返回邮箱列表） |
 | `functions/api/unsubscribe.js` | 退订接口：按 token 把会员的 email_opt_in 置 0 |
 | `style.css` | 全站共用样式，改一处全站生效 |
-| `site.js` | 全站共用 JS（日期格式化、转义、新闻/活动/会员卡片渲染） |
-| `schema.sql` | D1 数据库建表脚本（含会员、活动、报名、新闻、管理员，以及群发邮件的 `email_campaigns` / `email_sends` 表） |
+| `site.js` | 全站共用 JS（日期格式化、转义、新闻/会员卡片渲染） |
+| `schema.sql` | D1 数据库建表脚本（含会员、新闻、管理员，以及群发邮件的 `email_campaigns` / `email_sends` 表） |
 | `functions/api/apply.js` | 入会申请提交 |
 | `functions/api/directory.js` | 公开会员名录（仅已审核 + 本人同意公开） |
 | `functions/api/news.js` | 新闻列表（仅已发布） |
-| `functions/api/events.js` | 活动列表（仅已发布，含已报名人数） |
-| `functions/api/register-event.js` | 活动报名提交 |
 | `functions/api/admin/pending.js` | 待审核申请列表（理事用） |
 | `functions/api/admin/review-member.js` | 审核：通过 / 拒绝会员（理事用） |
 | `functions/api/admin/publish-news.js` | 发布新闻（理事用） |
-| `functions/api/admin/publish-event.js` | 发布活动（理事用） |
 | `wrangler.toml` | Pages + D1 绑定配置（`database_id` 需换成真实值，或在 Dashboard 里绑定） |
 | `.gitignore` | 不要提交敏感信息（密钥、本地 Wrangler 状态等） |
 
-没有编造的内容：网站里没有假理事姓名、没有假活动日期、没有假新闻。
-上线初期新闻、活动、名录都是空状态，等理事发布、校友注册审核通过后才会出现。
+没有编造的内容：网站里没有假理事姓名、没有假新闻。
+上线初期新闻、名录都是空状态，等理事发布、校友注册审核通过后才会出现。
 
 ## 二、准备工作
 
@@ -45,12 +42,12 @@
 1. 打开 Cloudflare Dashboard，左侧选 **Workers & Pages → D1 SQL Database**（或搜索 D1）。
 2. 点 **Create**，数据库名填 `laaa-db`，选离澳洲近的位置（系统默认即可），创建。
 3. 点进 `laaa-db`，选 **Console**，把本文件夹 `schema.sql` 的全部内容粘贴进去，点执行。
-   - 成功后应有 5 张表：`members`、`events`、`event_registrations`、`news`、`admins`。
+   - 成功后应有 8 张表：`members`、`news`、`wechat_sync_state`、`admins`、`email_campaigns`、`email_sends`、`wechat_deleted_ids`、`admin_users`。（活动相关的 `events` / `event_registrations` 表已于 2026-12-05 从 schema.sql 移除，活动发布和报名改走微信；线上 D1 里旧表还在，但已无代码调用。）
    - 也可以用命令行：`npx wrangler d1 execute laaa-db --file=./schema.sql --remote`
 4. 记下数据库 ID（在 D1 数据库详情页能看到），后面 `wrangler.toml` 里要用；如果全程用 Dashboard 绑定，也可以不填。
 
 **D1 免费额度（已核对 Cloudflare 官方文档）：每天读 500 万行、写 10 万行、单个库最多 500 MB、账户共 5 GB。**
-每天额度在 UTC 0 点重置。照片、文件不要存 D1（单行最大 2 MB），以后活动照片放 R2。
+每天额度在 UTC 0 点重置。照片、文件不要存 D1（单行最大 2 MB），以后照片放 R2。
 校友会几百到几千人、一天几百次访问，这个额度远远够用。将来如果超出，升级 Workers Paid（每月 5 美元起）即可，不用换库。
 
 ## 四、第二步：建 Pages 项目，上传网站
@@ -97,21 +94,21 @@
 
 ## 七、验证上线（按顺序测一遍）
 
-1. 打开 <https://laaa.au>，首页、关于、新闻、活动、入会、名录、联系都能打开，手机上也能正常看。
-2. 新闻、活动、名录一开始都是空状态（“暂无新闻 / 暂无活动 / 暂无公开会员”），这是正常的，说明没有假数据。
+1. 打开 <https://laaa.au>，首页、关于、新闻、入会、名录、联系都能打开，手机上也能正常看。
+2. 新闻、名录一开始都是空状态（“暂无新闻 / 暂无公开会员”），这是正常的，说明没有假数据。
 3. 在入会申请表里用你自己的信息提交一次（毕业年份、院系、城市、邮箱都要填），应提示“申请已提交，等待理事审核”。
 4. 打开 <https://laaa.au/admin.html> 理事管理区，输入 ADMIN_TOKEN 和你的姓名，点“查看待审核申请”，应能看到你刚提交的申请，点“通过”。
 5. 打开 <https://laaa.au/directory.html>，会员名录里应出现你（按你选的公开范围显示）。
-6. 在管理区发布一条测试新闻和一个测试活动，确认新闻列表、活动列表和活动报名都能用；确认无误后可删除测试内容（在 D1 Console 里执行 `DELETE FROM news WHERE id = ?;` 等，或等理事正式发布后覆盖）。
+6. 在管理区发布一条测试新闻，确认新闻列表能用；确认无误后可删除测试内容（在 D1 Console 里执行 `DELETE FROM news WHERE id = ?;` 等，或等理事正式发布后覆盖）。
 7. 把 ADMIN_TOKEN 发给其他理事，告诉他们管理区在 <https://laaa.au/admin.html>。
 8. 群发邮件测试（已按第十四节设好 RESEND_API_KEY 后）：打开 <https://laaa.au/email.html>，填密钥和姓名，查一次预计收件人数，先给自己发一封测试邮件，确认能收到再正式群发。
 
-**理事共同审核流程：** 校友提交申请 → 任何一位理事在管理区看到待审核 → 点通过/拒绝并填自己的姓名留痕 → 通过且本人同意公开的才进名录。新闻、活动同理，任何一位理事都能发布，发布人姓名会显示在内容上。
+**理事共同审核流程：** 校友提交申请 → 任何一位理事在管理区看到待审核 → 点通过/拒绝并填自己的姓名留痕 → 通过且本人同意公开的才进名录。新闻同理，任何一位理事都能发布，发布人姓名会显示在内容上。
 
 ## 八、日常维护
 
 - **备份：** 定期在 D1 数据库页导出，或用 `npx wrangler d1 export laaa-db --remote --output=backup.sql`。
-- **改内容：** 新闻、活动、审核都在网站管理区（`/admin.html`）操作，不用改代码。改页面文字/样式才需要改对应的 `*.html` 或 `style.css` 后重新部署。
+- **改内容：** 新闻、审核都在网站管理区（`/admin.html`）操作，不用改代码。改页面文字/样式才需要改对应的 `*.html` 或 `style.css` 后重新部署。
 - **不要提交到公开仓库的东西：** ADMIN_TOKEN、D1 的真实 ID 以外的密钥、`.dev.vars`、`.wrangler/`（见 `.gitignore`）。
 - **出问题时：** 先看 Dashboard → Pages → Deployments 的部署日志和 Functions 日志；表单提交失败多半是 D1 没绑定或没重新部署。
 
@@ -120,7 +117,6 @@
 以下功能一期 MVP 没有，需要时再做，不要以为上线就有：
 
 1. **登录后的完整名录：** 一期名录只显示公开信息，没有登录、没有站内私信。想联系某位校友，先通过理事会转达。
-2. **活动签到二维码：** 一期只有报名和已报名人数统计，现场签到靠人工核对名单。
 3. **邮件通知：** 已做群发邮件（见第十四节）：理事在管理区给已审核、同意接收的会员群发活动通知和新闻，走 Resend 免费版。审核结果、活动变动的单封自动通知还没做，仍靠理事人工通知。
 4. **每人独立管理员账号：** 一期理事共用一个 ADMIN_TOKEN，靠填写姓名留痕；二期再做每人独立登录和权限。
 5. **会费 / 收费：** 按你的要求，一期不收费，没有支付功能。
@@ -147,7 +143,7 @@
 - 手动上传没有改动记录，所以本地文件夹要自己做版本：每次大改前把文件夹复制一份，名字带日期，例如 `laaa-website-2026-12-05`，或打个 zip 存好。
 
 **版本管理通用规则**
-- 代码和内容分开管：页面/样式/接口是代码，用 Git 管；新闻、活动、会员是数据，存在 D1 里，用下面的备份办法管，不要把数据写进 HTML 里。
+- 代码和内容分开管：页面/样式/接口是代码，用 Git 管；新闻、会员是数据，存在 D1 里，用下面的备份办法管，不要把数据写进 HTML 里。
 - 改数据库结构（`schema.sql`）前，先备份 D1，再改。加字段用 `ALTER TABLE`，不要删表重建。
 - 每次部署前记一下改了什么、为什么改，出问题时能快速定位是哪次部署出的事。
 
@@ -159,7 +155,7 @@
 4. **密钥绝不进仓库、绝不进代码：** ADMIN_TOKEN 只放在 Dashboard → Variables and Secrets（Secret 类型），不要写进 `wrangler.toml`、不要写进 HTML/JS、不要发到公开群。D1 的真实 database_id 可以放 `wrangler.toml`，但 ADMIN_TOKEN 不行。
 5. **不要直接在正式站上试：** 试新功能用分支预览地址或 `pages.dev`，确认好再合并到 `main` / 部署到 `laaa.au`。
 6. **改 nameserver 后等生效：** 换 nameserver 后 DNS 生效一般几分钟到几小时，最长 24 小时。这期间 `laaa.au` 可能打不开或还是旧页面，先用 `pages.dev` 测试网站本身。
-7. **部署后检查清单：** 首页样式正常 → 每个页面能打开 → 提交一次入会申请 → 管理区审核通过 → 名录出现 → 发布一条测试新闻/活动并报名。都通过才算这次部署成功。
+7. **部署后检查清单：** 首页样式正常 → 每个页面能打开 → 提交一次入会申请 → 管理区审核通过 → 名录出现 → 发布一条测试新闻。都通过才算这次部署成功。
 
 ## 十三、整站备份建议
 
@@ -170,7 +166,7 @@
 - 第二份：本地电脑一份完整文件夹；第三份：定期（例如每月一次，或每次大改后）把文件夹打 zip，存到你的 QNAP NAS 或另一块硬盘上。
 - 恢复：从 Git 仓库重新 clone 一份，或解压 zip，就能重新部署。
 
-**2. 数据（D1 数据库：会员、活动、报名、新闻）—— 定期导出**
+**2. 数据（D1 数据库：会员、新闻）—— 定期导出**
 - 导出命令：`npx wrangler d1 export laaa-db --remote --output=backup-YYYY-MM-DD.sql`
 - 频率建议：平时每月一次；办大型活动前、改数据库结构前、换管理员前，各多做一次。
 - 导出文件和代码分开存，不要只放同一台电脑，最好也放一份到 NAS。
