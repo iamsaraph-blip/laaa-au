@@ -32,11 +32,43 @@
       <h2>理事管理区</h2>
       <p class="sub">Council only — 审核入会申请、发布新闻与活动</p>
       <div class="card admin">
-        <div class="row">
-          <div><label for="admin-token">管理员密钥</label><input id="admin-token" type="password" autocomplete="off" placeholder="理事共用的 ADMIN_TOKEN"></div>
-          <div><label for="admin-name">你的姓名（审核/发布留痕用）</label><input id="admin-name" autocomplete="off" placeholder="例如理事姓名"></div>
+        <h3>理事登录</h3>
+        <div id="login-form-wrap">
+          <form id="login-form">
+            <div class="row">
+              <div><label for="login-username">用户名 *</label><input id="login-username" autocomplete="username" placeholder="例如 zhanglu"></div>
+              <div><label for="login-password">密码 *</label><input id="login-password" type="password" autocomplete="current-password"></div>
+            </div>
+            <p style="margin-top:14px"><label style="display:inline"><input id="login-remember" type="checkbox" checked style="width:auto"> 记住我（下次打开不用再登录）</label></p>
+            <p style="margin-top:14px"><button class="btn secondary" type="submit">登录</button></p>
+            <div class="msg" id="login-msg" role="status"></div>
+          </form>
+          <p class="hint">第一次使用：先在下面“创建理事账号”里用管理员密钥建一个账号，再用用户名密码登录。密码忘了也可以在那里用管理员密钥重置。</p>
         </div>
-        <p class="hint">密钥由负责网站的理事在 Cloudflare Dashboard 里设置后发给各位理事，不要写进网站代码、不要发到公开群里。</p>
+        <div id="login-status" style="display:none">
+          <p>已登录：<b id="login-name"></b> <button class="btn secondary" type="button" id="logout-btn">退出登录</button></p>
+        </div>
+        <input id="admin-token" type="hidden">
+        <input id="admin-name" type="hidden">
+      </div>
+
+      <div class="card">
+        <h3>创建 / 重置理事账号</h3>
+        <p>给理事建登录账号（用户名 + 密码），或给忘了密码的账号重置密码。需要管理员密钥，只在建账号这一步用一次，平时登录不用再输密钥。</p>
+        <form id="create-user-form">
+          <label for="cu-token">管理员密钥 *</label><input id="cu-token" type="password" autocomplete="off" placeholder="理事共用的 ADMIN_TOKEN">
+          <div class="row">
+            <div><label for="cu-username">用户名 *</label><input id="cu-username" autocomplete="off" placeholder="3–32 位，小写字母、数字、_、-"></div>
+            <div><label for="cu-name">姓名 *</label><input id="cu-name" autocomplete="off" placeholder="审核/发布留痕用，例如张璐"></div>
+          </div>
+          <label for="cu-password">密码 *</label><input id="cu-password" type="password" autocomplete="new-password" placeholder="至少 8 位">
+          <p style="margin-top:14px"><button class="btn secondary" type="submit">保存账号</button></p>
+          <div class="msg" id="cu-msg" role="status"></div>
+        </form>
+      </div>
+
+      <div id="admin-tools" style="display:none">
+      <div class="card admin">
         <p style="margin-top:14px"><button class="btn secondary" type="button" id="load-pending">查看待审核申请</button></p>
         <div id="pending-list" style="margin-top:14px"></div>
         <div class="msg" id="admin-msg" role="status"></div>
@@ -108,6 +140,7 @@
           <div class="msg" id="pub-msg" role="status"></div>
         </form>
       </div>
+      </div><!-- /admin-tools -->
     </div>
   </section>
 
@@ -149,6 +182,62 @@ document.getElementById('load-pending').addEventListener('click', async () => {
     }));
   } catch { showMsg(msg, false, '加载失败，请稍后再试'); }
 });
+
+// 理事登录：用户名密码登录，成功后把 token 存在浏览器里（site.js 的
+// storeAdminSession），下次打开直接恢复，不用再输。
+function applyLogin(name) {
+  document.getElementById('login-form-wrap').style.display = 'none';
+  document.getElementById('login-status').style.display = '';
+  document.getElementById('login-name').textContent = name || '';
+  document.getElementById('admin-tools').style.display = '';
+}
+function applyLogout() {
+  clearAdminSession();
+  document.getElementById('admin-token').value = '';
+  document.getElementById('admin-name').value = '';
+  document.getElementById('login-form-wrap').style.display = '';
+  document.getElementById('login-status').style.display = 'none';
+  document.getElementById('admin-tools').style.display = 'none';
+}
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('login-msg');
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  const remember = document.getElementById('login-remember').checked;
+  try {
+    const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+    const d = await r.json();
+    if (!d.ok) { showMsg(msg, false, d.error || '登录失败'); return; }
+    storeAdminSession(d.token, d.name, remember);
+    document.getElementById('admin-token').value = d.token;
+    document.getElementById('admin-name').value = d.name;
+    showMsg(msg, true, '登录成功');
+    applyLogin(d.name);
+    document.getElementById('load-pending').click();
+  } catch { showMsg(msg, false, '登录失败，请稍后再试'); }
+});
+document.getElementById('logout-btn').addEventListener('click', applyLogout);
+document.getElementById('create-user-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('cu-msg');
+  const token = document.getElementById('cu-token').value.trim();
+  try {
+    const r = await fetch('/api/admin/create-user', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token }, body: JSON.stringify({ username: document.getElementById('cu-username').value.trim(), password: document.getElementById('cu-password').value, display_name: document.getElementById('cu-name').value.trim() }) });
+    const d = await r.json();
+    showMsg(msg, d.ok, d.ok ? d.message : (d.error || '保存失败'));
+    if (d.ok) { document.getElementById('cu-password').value = ''; document.getElementById('cu-token').value = ''; }
+  } catch { showMsg(msg, false, '保存失败，请稍后再试'); }
+});
+// 打开页面时如果浏览器里存着登录状态，直接恢复
+(function restoreLogin() {
+  const s = readAdminSession();
+  if (!s) return;
+  document.getElementById('admin-token').value = s.token;
+  document.getElementById('admin-name').value = s.name;
+  applyLogin(s.name);
+  document.getElementById('load-pending').click();
+})();
 
 // 图文编辑器（Quill，CDN 加载；加载失败时退回纯文本框）
 let quill = null;

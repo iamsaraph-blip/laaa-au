@@ -219,3 +219,28 @@ CREATE TABLE IF NOT EXISTS wechat_deleted_ids (
   wechat_article_id TEXT PRIMARY KEY,
   deleted_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- ============================================================
+-- 理事登录迁移（2026-12-05）
+-- 已有数据库在 D1 Console 里单独跑一次；新库不用跑（下面建表已包含）。
+-- admin_users：理事登录账号，密码用 PBKDF2 加盐哈希存，
+-- 格式 pbkdf2$迭代次数$盐(base64)$哈希(base64)，明文密码不落地。
+-- ============================================================
+-- CREATE TABLE IF NOT EXISTS admin_users (
+--   username TEXT PRIMARY KEY,
+--   display_name TEXT NOT NULL,
+--   password_hash TEXT NOT NULL,
+--   failed_attempts INTEGER NOT NULL DEFAULT 0,
+--   locked_until TEXT,
+--   created_at TEXT NOT NULL DEFAULT (datetime('now')),
+--   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+-- );
+CREATE TABLE IF NOT EXISTS admin_users (
+  username TEXT PRIMARY KEY,
+  display_name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  failed_attempts INTEGER NOT NULL DEFAULT 0,
+  locked_until TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

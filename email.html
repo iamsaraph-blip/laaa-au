@@ -35,7 +35,7 @@
           <div><label for="admin-token">管理员密钥</label><input id="admin-token" type="password" autocomplete="off" placeholder="理事共用的 ADMIN_TOKEN"></div>
           <div><label for="admin-name">你的姓名（发送留痕用）</label><input id="admin-name" autocomplete="off" placeholder="例如理事姓名"></div>
         </div>
-        <p class="hint">密钥由负责网站的理事在 Cloudflare Dashboard 里设置后发给各位理事，不要写进网站代码、不要发到公开群里。</p>
+        <p class="hint">在管理区登录过的话，密钥和姓名会自动填好，不用再输；没登录过也可以在这里直接填密钥。</p>
         <p class="more"><a href="admin.html">← 回理事管理区</a></p>
       </div>
 
@@ -108,6 +108,14 @@
 </footer>
 
 <script>
+// 在管理区登录过的话，自动把存好的密钥和姓名填进来，不用再输
+(function restoreLogin() {
+  const s = readAdminSession();
+  if (!s) return;
+  document.getElementById('admin-token').value = s.token;
+  document.getElementById('admin-name').value = s.name;
+})();
+
 const adminHeaders = () => ({ 'Content-Type': 'application/json', 'X-Admin-Token': document.getElementById('admin-token').value.trim() });
 const adminName = () => document.getElementById('admin-name').value.trim();
 
