@@ -20,7 +20,7 @@ export async function onRequestGet(context) {
     ).all();
     return json({ ok: true, news: results || [] });
   } catch (e) {
-    // TEMP DIAGNOSTIC ONLY — added 2026-12-05 to find why /api/news is 500.
+    // TEMP DIAGNOSTIC ONLY - redeploy trigger 15:30 — added 2026-12-05 to find why /api/news is 500.
     // Remove after diagnosis: return only the generic message again.
     return json({ ok: false, error: '新闻加载失败，请稍后再试', news: [], diag: String(e && e.message || e), hasDB: !!env.DB }, 500);
   }
