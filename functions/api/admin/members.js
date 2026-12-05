@@ -4,7 +4,7 @@
 // 不返回 unsubscribe_token（退订密钥不需要展示）。
 // 筛选参数（可多条件组合，全部是“并且”关系）：
 //   ?status=pending|approved|rejected 按审核状态筛选；不传则全部。
-//   ?name= 姓名模糊匹配（包含即可）；?city= 城市模糊匹配；
+//   ?name= 姓名模糊匹配（包含即可）；?city= 城市精确匹配（下拉选择）；
 //   ?faculty= 院系/专业模糊匹配；?grad_year=2025 毕业年份精确匹配（4 位数字）。
 // 需要请求头 X-Admin-Token。
 
@@ -39,7 +39,7 @@ export async function onRequestGet(context) {
     const params = [];
     if (['pending', 'approved', 'rejected'].includes(status)) { conds.push('status = ?'); params.push(status); }
     if (name) { conds.push("name LIKE ? ESCAPE '\\'"); params.push(like(name)); }
-    if (city) { conds.push("city LIKE ? ESCAPE '\\'"); params.push(like(city)); }
+    if (city) { conds.push('city = ?'); params.push(city); }
     if (faculty) { conds.push("faculty LIKE ? ESCAPE '\\'"); params.push(like(faculty)); }
     if (gradYear !== null) { conds.push('graduation_year = ?'); params.push(gradYear); }
     const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
