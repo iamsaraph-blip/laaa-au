@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会员名录 | 兰州大学澳大利亚校友会</title>
+<meta name="description" content="会员名录 — 仅显示理事已审核、且本人同意公开的会员，不显示微信与邮箱。">
+<link rel="stylesheet" href="style.css">
+<script src="site.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <div class="brand">兰州大学澳大利亚校友会<small>Lanzhou University Alumni Association in Australia · laaa.au</small></div>
+    <nav><a href="index.html">首页</a><a href="about.html">关于</a><a href="news.html">新闻</a><a href="events.html">活动</a><a href="join.html">入会</a><a href="directory.html" class="active">名录</a><a href="contact.html">联系</a></nav>
+  </div>
+</header>
+
+<div class="hero slim">
+  <div class="wrap">
+    <h1>会员名录</h1>
+    <div class="en">Directory — 仅显示理事已审核、且本人同意公开的会员</div>
+  </div>
+</div>
+
+<main>
+  <section id="directory">
+    <div class="wrap">
+      <h2>会员名录</h2>
+      <p class="sub">Directory — 仅显示理事已审核、且本人同意公开的会员</p>
+      <div id="directory-list"><div class="empty"><strong>暂无公开会员</strong>校友提交入会申请、理事审核通过后，选择公开的会员会显示在这里。</div></div>
+      <p class="hint">为保护隐私，名录中不显示微信与邮箱。想联系某位校友，请通过理事会转达。</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>兰州大学澳大利亚校友会 · Lanzhou University Alumni Association in Australia · laaa.au</p>
+    <p>本网站不收费。时间按 Australia/Melbourne 显示。 · <a href="admin.html">理事管理区</a></p>
+  </div>
+</footer>
+
+<script>
+async function loadDirectory() {
+  const box = document.getElementById('directory-list');
+  try {
+    const r = await fetch('/api/directory');
+    const d = await r.json();
+    if (!d.ok || !d.members || d.members.length === 0) return;
+    box.innerHTML = '<div class="card">' + d.members.map(memberRow).join('') + '</div>';
+  } catch { /* 离线打开时保持空状态 */ }
+}
+loadDirectory();
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>理事管理区 | 兰州大学澳大利亚校友会</title>
+<meta name="description" content="理事管理区 — 审核入会申请、发布新闻与活动。">
+<link rel="stylesheet" href="style.css">
+<script src="site.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <div class="brand">兰州大学澳大利亚校友会<small>Lanzhou University Alumni Association in Australia · laaa.au</small></div>
+    <nav><a href="index.html">首页</a><a href="about.html">关于</a><a href="news.html">新闻</a><a href="events.html">活动</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="contact.html">联系</a></nav>
+  </div>
+</header>
+
+<div class="hero slim">
+  <div class="wrap">
+    <h1>理事管理区</h1>
+    <div class="en">Council only — 审核入会申请、发布新闻与活动、群发邮件</div>
+  </div>
+</div>
+
+<main>
+  <section id="admin">
+    <div class="wrap">
+      <h2>理事管理区</h2>
+      <p class="sub">Council only — 审核入会申请、发布新闻与活动</p>
+      <div class="card admin">
+        <div class="row">
+          <div><label for="admin-token">管理员密钥</label><input id="admin-token" type="password" autocomplete="off" placeholder="理事共用的 ADMIN_TOKEN"></div>
+          <div><label for="admin-name">你的姓名（审核/发布留痕用）</label><input id="admin-name" autocomplete="off" placeholder="例如理事姓名"></div>
+        </div>
+        <p class="hint">密钥由负责网站的理事在 Cloudflare Dashboard 里设置后发给各位理事，不要写进网站代码、不要发到公开群里。</p>
+        <p style="margin-top:14px"><button class="btn secondary" type="button" id="load-pending">查看待审核申请</button></p>
+        <div id="pending-list" style="margin-top:14px"></div>
+        <div class="msg" id="admin-msg" role="status"></div>
+      </div>
+
+      <div class="card">
+        <h3>群发邮件</h3>
+        <p>给已审核、同意接收邮件的会员群发活动通知和新闻（Resend 免费版，每天最多 100 封）。</p>
+        <p style="margin-top:14px"><a class="btn secondary" href="email.html">打开群发邮件页 →</a></p>
+      </div>
+
+      <div class="card">
+        <h3>发布新闻</h3>
+        <form id="news-form">
+          <label for="news-title">标题 <span>*</span></label><input id="news-title" required maxlength="200">
+          <label for="news-summary">摘要</label><input id="news-summary" maxlength="300">
+          <label for="news-body">正文</label><textarea id="news-body" maxlength="10000"></textarea>
+          <p style="margin-top:14px"><button class="btn secondary" type="submit">发布新闻</button></p>
+          <div class="msg" id="news-msg" role="status"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>发布活动</h3>
+        <form id="event-publish-form">
+          <label for="pub-title">活动标题 <span>*</span></label><input id="pub-title" required maxlength="200">
+          <label for="pub-desc">活动介绍</label><textarea id="pub-desc" maxlength="5000"></textarea>
+          <label for="pub-date">活动时间（墨尔本时间） <span>*</span></label><input id="pub-date" type="datetime-local" required>
+          <label for="pub-location">地点</label><input id="pub-location" maxlength="200" placeholder="例如 Melbourne CBD，具体地址发布时填写">
+          <label for="pub-capacity">人数上限（留空 = 不限）</label><input id="pub-capacity" type="number" min="1">
+          <label for="pub-deadline">报名截止（墨尔本时间，选填）</label><input id="pub-deadline" type="datetime-local">
+          <p style="margin-top:14px"><button class="btn secondary" type="submit">发布活动</button></p>
+          <div class="msg" id="pub-msg" role="status"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>兰州大学澳大利亚校友会 · Lanzhou University Alumni Association in Australia · laaa.au</p>
+    <p>本网站不收费。时间按 Australia/Melbourne 显示。 · <a href="admin.html" class="active">理事管理区</a></p>
+  </div>
+</footer>
+
+<script>
+const adminHeaders = () => ({ 'Content-Type': 'application/json', 'X-Admin-Token': document.getElementById('admin-token').value.trim() });
+const adminName = () => document.getElementById('admin-name').value.trim();
+
+document.getElementById('load-pending').addEventListener('click', async () => {
+  const box = document.getElementById('pending-list');
+  const msg = document.getElementById('admin-msg');
+  if (!adminName()) { showMsg(msg, false, '请先填写你的姓名，审核需要留痕。'); return; }
+  try {
+    const r = await fetch('/api/admin/pending', { headers: { 'X-Admin-Token': document.getElementById('admin-token').value.trim() } });
+    const d = await r.json();
+    if (!d.ok) { showMsg(msg, false, d.error || '加载失败'); return; }
+    showMsg(msg, true, '待审核 ' + d.members.length + ' 人');
+    if (d.members.length === 0) { box.innerHTML = '<div class="empty"><strong>暂无待审核申请</strong>有校友提交入会申请后，会显示在这里。</div>'; return; }
+    box.innerHTML = d.members.map((m) => '<div class="card"><b>' + esc(m.name) + '</b> <span class="meta">' + esc(m.graduation_year) + ' 届 · ' + esc(m.faculty) + ' · ' + esc(m.city) + ' · 提交于 ' + fmtDay(m.created_at) + '</span>'
+      + '<p class="meta">邮箱 ' + esc(m.email) + (m.wechat ? ' · 微信 ' + esc(m.wechat) : '') + ' · 公开范围 ' + esc(m.visibility) + '</p>'
+      + (m.note ? '<p>' + esc(m.note) + '</p>' : '')
+      + '<p><button class="small-btn approve" data-id="' + m.id + '" data-action="approve">通过</button> '
+      + '<button class="small-btn reject" data-id="' + m.id + '" data-action="reject">拒绝</button></p></div>').join('');
+    box.querySelectorAll('button[data-id]').forEach((btn) => btn.addEventListener('click', async () => {
+      try {
+        const rr = await fetch('/api/admin/review-member', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ member_id: Number(btn.dataset.id), action: btn.dataset.action, reviewed_by: adminName() }) });
+        const dd = await rr.json();
+        showMsg(msg, dd.ok, dd.ok ? dd.message : (dd.error || '审核失败'));
+        if (dd.ok) document.getElementById('load-pending').click();
+      } catch { showMsg(msg, false, '审核失败，请稍后再试'); }
+    }));
+  } catch { showMsg(msg, false, '加载失败，请稍后再试'); }
+});
+
+document.getElementById('news-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('news-msg');
+  try {
+    const r = await fetch('/api/admin/publish-news', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ title: document.getElementById('news-title').value.trim(), summary: document.getElementById('news-summary').value.trim(), body: document.getElementById('news-body').value.trim(), created_by: adminName() }) });
+    const d = await r.json();
+    showMsg(msg, d.ok, d.ok ? d.message : (d.error || '发布失败'));
+    if (d.ok) e.target.reset();
+  } catch { showMsg(msg, false, '发布失败，请稍后再试'); }
+});
+
+document.getElementById('event-publish-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('pub-msg');
+  const cap = document.getElementById('pub-capacity').value;
+  try {
+    const r = await fetch('/api/admin/publish-event', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ title: document.getElementById('pub-title').value.trim(), description: document.getElementById('pub-desc').value.trim(), event_date: document.getElementById('pub-date').value, location: document.getElementById('pub-location').value.trim(), capacity: cap === '' ? null : Number(cap), registration_deadline: document.getElementById('pub-deadline').value || null, created_by: adminName() }) });
+    const d = await r.json();
+    showMsg(msg, d.ok, d.ok ? d.message : (d.error || '发布失败'));
+    if (d.ok) e.target.reset();
+  } catch { showMsg(msg, false, '发布失败，请稍后再试'); }
+});
+</script>
+</body>
+</html>

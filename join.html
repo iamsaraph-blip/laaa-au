@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>入会申请 | 兰州大学澳大利亚校友会</title>
+<meta name="description" content="入会申请 — 校友自助注册，理事审核通过后成为会员。">
+<link rel="stylesheet" href="style.css">
+<script src="site.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <div class="brand">兰州大学澳大利亚校友会<small>Lanzhou University Alumni Association in Australia · laaa.au</small></div>
+    <nav><a href="index.html">首页</a><a href="about.html">关于</a><a href="news.html">新闻</a><a href="events.html">活动</a><a href="join.html" class="active">入会</a><a href="directory.html">名录</a><a href="contact.html">联系</a></nav>
+  </div>
+</header>
+
+<div class="hero slim">
+  <div class="wrap">
+    <h1>入会申请</h1>
+    <div class="en">Join — 校友自助注册，理事审核通过后成为会员</div>
+  </div>
+</div>
+
+<main>
+  <section id="join">
+    <div class="wrap">
+      <h2>入会申请</h2>
+      <p class="sub">Join — 校友自助注册，理事审核通过后成为会员</p>
+      <div class="card">
+        <form id="join-form">
+          <label for="join-name">姓名 <span>*</span></label>
+          <input id="join-name" required maxlength="50" autocomplete="name">
+          <label for="join-year">毕业年份 <span>*</span></label>
+          <input id="join-year" type="number" min="1949" max="2030" required placeholder="例如 2005">
+          <label for="join-faculty">院系 <span>*</span></label>
+          <input id="join-faculty" required maxlength="100" placeholder="例如 管理学院">
+          <label for="join-city">所在城市 <span>*</span></label>
+          <select id="join-city" required>
+            <option value="">请选择</option>
+            <option>Melbourne</option><option>Sydney</option><option>Brisbane</option>
+            <option>Adelaide</option><option>Perth</option><option>Canberra</option>
+            <option>Hobart</option><option>Darwin</option><option>其他</option>
+          </select>
+          <label for="join-wechat">微信号</label>
+          <input id="join-wechat" maxlength="100" autocomplete="off">
+          <p class="hint">微信号仅理事可见，不会公开在名录中。</p>
+          <label for="join-email">邮箱 <span>*</span></label>
+          <input id="join-email" type="email" required autocomplete="email">
+          <p class="hint">邮箱仅理事可见，用于审核联系，不会公开在名录中。</p>
+          <label>在会员名录中公开哪些信息 <span>*</span></label>
+          <div class="radio-row">
+            <label><input type="radio" name="visibility" value="name_year" checked> 仅姓名 + 毕业年份</label>
+            <label><input type="radio" name="visibility" value="name_faculty_city"> 姓名 + 院系 + 城市 + 毕业年份</label>
+            <label><input type="radio" name="visibility" value="private"> 不公开（仅理事可见）</label>
+          </div>
+          <label for="join-note">备注</label>
+          <textarea id="join-note" maxlength="500" placeholder="选填：想对理事会说的话，例如目前职业、希望参与的活动"></textarea>
+          <label class="check-row"><input type="checkbox" id="join-email-optin" checked> <span>同意接收校友会邮件（活动通知、新闻等），可随时退订。</span></label>
+          <label class="check-row"><input type="checkbox" id="join-consent" required> <span>我确认以上信息属实，并同意校友会按我选择的公开范围处理我的信息，微信与邮箱不公开。 <span style="color:#991b1b">*</span></span></label>
+          <p style="margin-top:16px"><button class="btn secondary" type="submit">提交入会申请</button></p>
+          <div class="msg" id="join-msg" role="status"></div>
+          <p class="hint">提交后状态为“待审核”，理事审核通过后，如你选择公开，才会出现在下方会员名录中。</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>兰州大学澳大利亚校友会 · Lanzhou University Alumni Association in Australia · laaa.au</p>
+    <p>本网站不收费。时间按 Australia/Melbourne 显示。 · <a href="admin.html">理事管理区</a></p>
+  </div>
+</footer>
+
+<script>
+document.getElementById('join-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('join-msg');
+  const body = {
+    name: document.getElementById('join-name').value.trim(),
+    graduation_year: Number(document.getElementById('join-year').value),
+    faculty: document.getElementById('join-faculty').value.trim(),
+    city: document.getElementById('join-city').value,
+    wechat: document.getElementById('join-wechat').value.trim(),
+    email: document.getElementById('join-email').value.trim(),
+    visibility: (document.querySelector('input[name="visibility"]:checked') || {}).value || 'name_year',
+    email_opt_in: document.getElementById('join-email-optin').checked ? 1 : 0,
+    note: document.getElementById('join-note').value.trim(),
+  };
+  try {
+    const r = await fetch('/api/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    showMsg(msg, d.ok, d.ok ? d.message : (d.error || '提交失败，请稍后再试'));
+    if (d.ok) e.target.reset();
+  } catch { showMsg(msg, false, '提交失败：网络或服务器未就绪，请稍后再试'); }
+});
+</script>
+</body>
+</html>

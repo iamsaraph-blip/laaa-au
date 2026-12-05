@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>群发邮件 | 兰州大学澳大利亚校友会</title>
+<meta name="description" content="理事群发邮件 — 给已审核且同意接收邮件的会员群发活动通知和新闻。">
+<link rel="stylesheet" href="style.css">
+<script src="site.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <div class="brand">兰州大学澳大利亚校友会<small>Lanzhou University Alumni Association in Australia · laaa.au</small></div>
+    <nav><a href="index.html">首页</a><a href="about.html">关于</a><a href="news.html">新闻</a><a href="events.html">活动</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="contact.html">联系</a></nav>
+  </div>
+</header>
+
+<div class="hero slim">
+  <div class="wrap">
+    <h1>群发邮件</h1>
+    <div class="en">Email broadcast — 理事用，通过 Resend 发给会员</div>
+  </div>
+</div>
+
+<main>
+  <section id="email">
+    <div class="wrap">
+      <h2>群发邮件</h2>
+      <p class="sub">只发给已审核通过、且同意接收邮件的会员；每人单独一封，不会看到别人的邮箱</p>
+
+      <div class="card admin">
+        <div class="row">
+          <div><label for="admin-token">管理员密钥</label><input id="admin-token" type="password" autocomplete="off" placeholder="理事共用的 ADMIN_TOKEN"></div>
+          <div><label for="admin-name">你的姓名（发送留痕用）</label><input id="admin-name" autocomplete="off" placeholder="例如理事姓名"></div>
+        </div>
+        <p class="hint">密钥由负责网站的理事在 Cloudflare Dashboard 里设置后发给各位理事，不要写进网站代码、不要发到公开群里。</p>
+        <p class="more"><a href="admin.html">← 回理事管理区</a></p>
+      </div>
+
+      <div class="card">
+        <h3>1. 选择收件人</h3>
+        <div class="radio-row">
+          <label><input type="radio" name="filter" value="all" checked> 全部会员</label>
+          <label><input type="radio" name="filter" value="city"> 按城市</label>
+          <label><input type="radio" name="filter" value="year"> 按毕业年份</label>
+        </div>
+        <div id="filter-city" style="display:none">
+          <label for="filter-city-select">城市</label>
+          <select id="filter-city-select">
+            <option>Melbourne</option><option>Sydney</option><option>Brisbane</option>
+            <option>Adelaide</option><option>Perth</option><option>Canberra</option>
+            <option>Hobart</option><option>Darwin</option><option>其他</option>
+          </select>
+        </div>
+        <div id="filter-year" style="display:none">
+          <label for="filter-year-input">毕业年份</label>
+          <input id="filter-year-input" type="number" min="1949" max="2030" placeholder="例如 2005">
+        </div>
+        <p style="margin-top:14px"><button class="btn secondary" type="button" id="check-count">查看预计收件人数</button></p>
+        <p class="hint">只显示人数，不显示邮箱列表。人数 = 已审核通过、且同意接收邮件的会员。</p>
+        <div class="msg" id="count-msg" role="status"></div>
+        <p id="quota-line" class="hint"></p>
+      </div>
+
+      <div class="card">
+        <h3>2. 写邮件内容</h3>
+        <form id="email-form">
+          <label for="mail-subject">主题 <span>*</span></label>
+          <input id="mail-subject" required maxlength="200" placeholder="例如：校友会迎新聚会邀请">
+          <label for="mail-body">正文 <span>*</span></label>
+          <textarea id="mail-body" required maxlength="10000" placeholder="纯文本，换行会自动分段。写完先预览，再发测试邮件。"></textarea>
+          <p class="hint">每封邮件底部会自动加上发件人说明和退订链接，收件人点退订后不再收到群发邮件。</p>
+          <p style="margin-top:14px">
+            <button class="btn secondary" type="button" id="show-btn">预览</button>
+            <button class="btn secondary" type="submit" id="send-btn">正式发送</button>
+          </p>
+          <div class="msg" id="mail-msg" role="status"></div>
+        </form>
+        <div id="mail-show" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <h3>3. 先发一封测试邮件给自己</h3>
+        <label for="test-email">测试收件邮箱</label>
+        <input id="test-email" type="email" autocomplete="email" placeholder="例如你自己的邮箱">
+        <p class="hint">测试邮件也会占用免费额度（每天 100 封、每月 3000 封），主题前会加上 [测试]。</p>
+        <p style="margin-top:14px"><button class="btn secondary" type="button" id="test-btn">发送测试邮件</button></p>
+        <div class="msg" id="test-msg" role="status"></div>
+      </div>
+
+      <div class="card">
+        <h3>免费额度说明</h3>
+        <p>Resend 免费版：每天最多 100 封、每月最多 3000 封。如果一次要发的人超过当天剩余额度，系统会先发一部分，剩下的显示在结果里，第二天再来发完；也可以升级 Resend Pro（每月 $20、5 万封）。</p>
+        <p class="hint">只发给同意接收的会员；每封都带退订链接；不要用个人 Gmail 群发。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>兰州大学澳大利亚校友会 · Lanzhou University Alumni Association in Australia · laaa.au</p>
+    <p>本网站不收费。时间按 Australia/Melbourne 显示。 · <a href="admin.html">理事管理区</a></p>
+  </div>
+</footer>
+
+<script>
+const adminHeaders = () => ({ 'Content-Type': 'application/json', 'X-Admin-Token': document.getElementById('admin-token').value.trim() });
+const adminName = () => document.getElementById('admin-name').value.trim();
+
+function needAdmin() {
+  if (!document.getElementById('admin-token').value.trim()) return '请先填写管理员密钥。';
+  if (!adminName()) return '请先填写你的姓名，发送需要留痕。';
+  return null;
+}
+
+function currentFilter() {
+  const v = (document.querySelector('input[name="filter"]:checked') || {}).value || 'all';
+  if (v === 'city') return { filter: 'city', city: document.getElementById('filter-city-select').value };
+  if (v === 'year') return { filter: 'year', graduation_year: document.getElementById('filter-year-input').value };
+  return { filter: 'all' };
+}
+
+document.querySelectorAll('input[name="filter"]').forEach((r) => r.addEventListener('change', () => {
+  document.getElementById('filter-city').style.display = r.value === 'city' && r.checked ? '' : 'none';
+  document.getElementById('filter-year').style.display = r.value === 'year' && r.checked ? '' : 'none';
+}));
+
+document.getElementById('check-count').addEventListener('click', async () => {
+  const msg = document.getElementById('count-msg');
+  const err = needAdmin();
+  if (err) { showMsg(msg, false, err); return; }
+  const f = currentFilter();
+  const q = new URLSearchParams();
+  if (f.city) q.set('city', f.city);
+  if (f.graduation_year) q.set('graduation_year', f.graduation_year);
+  try {
+    const r = await fetch('/api/admin/email-recipients?' + q.toString(), { headers: { 'X-Admin-Token': document.getElementById('admin-token').value.trim() } });
+    const d = await r.json();
+    if (!d.ok) { showMsg(msg, false, d.error || '查询失败'); return; }
+    showMsg(msg, true, '预计收件人 ' + d.count + ' 人（已审核、同意接收邮件）');
+    document.getElementById('quota-line').textContent = '今天已发 ' + d.sent_today + ' 封，今天还能发 ' + d.remaining_today + ' 封；本月已发 ' + d.sent_this_month + ' 封（每月上限 3000 封）。';
+  } catch { showMsg(msg, false, '查询失败，请稍后再试'); }
+});
+
+document.getElementById('show-btn').addEventListener('click', () => {
+  const subject = document.getElementById('mail-subject').value.trim();
+  const body = document.getElementById('mail-body').value.trim();
+  const box = document.getElementById('mail-show');
+  if (!subject || !body) { box.innerHTML = '<div class="msg err">请先填写主题和正文再预览。</div>'; return; }
+  const paras = body.split(/\n+/).map((p) => '<p>' + esc(p) + '</p>').join('');
+  box.innerHTML = '<div class="card"><h3>' + esc(subject) + '</h3>' + paras
+    + '<hr><p class="hint">——<br>兰州大学澳大利亚校友会（laaa.au）<br>这封邮件只发给同意接收校友会邮件的会员。如果你不想再收到此类邮件，请点退订链接（正式邮件底部会显示）。</p></div>';
+});
+
+document.getElementById('test-btn').addEventListener('click', async () => {
+  const msg = document.getElementById('test-msg');
+  const err = needAdmin();
+  if (err) { showMsg(msg, false, err); return; }
+  const testEmail = document.getElementById('test-email').value.trim();
+  const subject = document.getElementById('mail-subject').value.trim();
+  const body = document.getElementById('mail-body').value.trim();
+  if (!testEmail) { showMsg(msg, false, '请先填写测试收件邮箱。'); return; }
+  if (!subject || !body) { showMsg(msg, false, '请先填写主题和正文。'); return; }
+  showMsg(msg, true, '正在发送测试邮件…');
+  try {
+    const r = await fetch('/api/admin/send-email', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ test_mode: true, test_email: testEmail, subject, body, created_by: adminName() }) });
+    const d = await r.json();
+    showMsg(msg, d.ok, d.ok ? d.message : (d.error || '发送失败'));
+  } catch { showMsg(msg, false, '发送失败，请稍后再试'); }
+});
+
+document.getElementById('email-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('mail-msg');
+  const sendBtn = document.getElementById('send-btn');
+  const err = needAdmin();
+  if (err) { showMsg(msg, false, err); return; }
+  const subject = document.getElementById('mail-subject').value.trim();
+  const body = document.getElementById('mail-body').value.trim();
+  if (!subject || !body) { showMsg(msg, false, '请填写主题和正文。'); return; }
+  const f = currentFilter();
+  if (!window.confirm('确定要群发这封邮件吗？收件人是上面筛选出的会员，每人单独收到一封。')) return;
+  sendBtn.disabled = true;
+  let campaignId = null;
+  let lastD = null;
+  let stopped = false;
+  try {
+    for (let round = 0; round < 10; round++) {
+      showMsg(msg, true, campaignId ? '正在继续发送…（第 ' + (round + 1) + ' 批）' : '正在发送…');
+      const payload = { subject, body, created_by: adminName() };
+      if (f.city) payload.city = f.city;
+      if (f.graduation_year) payload.graduation_year = Number(f.graduation_year);
+      if (campaignId) payload.campaign_id = campaignId;
+      const r = await fetch('/api/admin/send-email', { method: 'POST', headers: adminHeaders(), body: JSON.stringify(payload) });
+      const d = await r.json();
+      if (!d.ok) { showMsg(msg, false, d.error || '发送失败'); stopped = true; break; }
+      campaignId = d.campaign_id;
+      lastD = d;
+      if (d.done) {
+        showMsg(msg, true, '发送完成：共 ' + d.total_recipients + ' 人，成功 ' + d.sent_count + ' 封，失败 ' + d.failed_count + ' 封。今天还剩 ' + d.remaining_today + ' 封额度。');
+        stopped = true;
+        break;
+      }
+      showMsg(msg, true, '已发 ' + d.sent_count + '/' + d.total_recipients + ' 封，还剩 ' + d.remaining_in_campaign + ' 人未发，今天额度还剩 ' + d.remaining_today + ' 封，正在继续…');
+      if (d.remaining_today <= 0) {
+        showMsg(msg, false, '今天额度已用完：已发 ' + d.sent_count + '/' + d.total_recipients + ' 封，还剩 ' + d.remaining_in_campaign + ' 人没发，请明天再来本页继续发（同一批会自动接着发，不会重复）。');
+        stopped = true;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    }
+    if (!stopped && lastD && !lastD.done && lastD.remaining_today > 0) {
+      showMsg(msg, true, '已发 ' + lastD.sent_count + '/' + lastD.total_recipients + ' 封，还剩 ' + lastD.remaining_in_campaign + ' 人没发，请再点一次“正式发送”继续（同一批，不会重复）。');
+    }
+  } catch { showMsg(msg, false, '发送失败，请稍后再试'); }
+  sendBtn.disabled = false;
+});
+</script>
+</body>
+</html>

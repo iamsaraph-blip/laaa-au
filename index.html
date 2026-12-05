@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>首页 | 兰州大学澳大利亚校友会</title>
+<meta name="description" content="兰州大学澳大利亚校友会（laaa.au）：校友联络、活动报名、入会申请。网站由校友自助注册，理事共同审核。">
+<link rel="stylesheet" href="style.css">
+<script src="site.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <div class="brand">兰州大学澳大利亚校友会<small>Lanzhou University Alumni Association in Australia · laaa.au</small></div>
+    <nav><a href="index.html" class="active">首页</a><a href="about.html">关于</a><a href="news.html">新闻</a><a href="events.html">活动</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="contact.html">联系</a></nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <h1>兰州大学澳大利亚校友会</h1>
+    <div class="en">Lanzhou University Alumni Association in Australia</div>
+    <p>我们在澳大利亚的兰大人，互相联络、互相帮助。无论你在墨尔本、悉尼还是其他城市，毕业于哪一年、哪个院系，都欢迎加入。</p>
+    <div class="btnrow">
+      <a class="btn" href="join.html">加入校友会</a>
+      <a class="btn ghost" href="events.html">查看活动</a>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <section>
+    <div class="wrap">
+      <h2>欢迎加入</h2>
+      <p class="sub">Welcome — 在澳兰大校友的联络站</p>
+      <p>校友会联络在澳兰大校友，组织聚会与交流活动，分享求职、生活与行业信息。目前不收会费，活动也不收费，校友自助注册、理事共同审核。</p>
+      <p class="more"><a href="about.html">了解校友会 →</a> &nbsp; <a href="join.html">提交入会申请 →</a></p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>最新动态</h2>
+      <p class="sub">News</p>
+      <div id="news-list"><div class="empty"><strong>暂无新闻</strong>理事发布新闻后，会显示在这里。</div></div>
+      <p class="more"><a href="news.html">查看全部新闻 →</a></p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>近期活动</h2>
+      <p class="sub">Events — 报名免费</p>
+      <div id="events-list"><div class="empty"><strong>暂无活动</strong>理事发布活动后，会显示在这里，并开放报名。</div></div>
+      <p class="more"><a href="events.html">查看全部活动并报名 →</a></p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>兰州大学澳大利亚校友会 · Lanzhou University Alumni Association in Australia · laaa.au</p>
+    <p>本网站不收费。时间按 Australia/Melbourne 显示。 · <a href="admin.html">理事管理区</a></p>
+  </div>
+</footer>
+
+<script>
+async function loadNewsLatest() {
+  const box = document.getElementById('news-list');
+  try {
+    const r = await fetch('/api/news');
+    const d = await r.json();
+    if (!d.ok || !d.news || d.news.length === 0) return;
+    box.innerHTML = d.news.slice(0, 3).map((n) => newsCard(n, true)).join('');
+  } catch { /* 离线打开时保持空状态 */ }
+}
+async function loadEventsLatest() {
+  const box = document.getElementById('events-list');
+  try {
+    const r = await fetch('/api/events');
+    const d = await r.json();
+    if (!d.ok || !d.events || d.events.length === 0) return;
+    box.innerHTML = d.events.slice(0, 3).map(eventCard).join('');
+  } catch { /* 离线打开时保持空状态 */ }
+}
+loadNewsLatest();
+loadEventsLatest();
+</script>
+</body>
+</html>

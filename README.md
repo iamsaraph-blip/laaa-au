@@ -1,0 +1,218 @@
+# 兰州大学澳洲校友会网站 laaa.au — 部署指南（一期 MVP）
+
+中文部署指南。时区：Australia/Melbourne。费用：Cloudflare 免费版，$0。
+
+> **重要说明：Muse 这边的 Cloudflare 连接是只读的，不能直接帮你部署。**
+> 下面每一步都需要你本人在 Cloudflare Dashboard 里操作：建项目、建数据库、绑定、加域名、上传文件。
+> Muse 只能把文件准备好、把步骤写清楚，不能替你点部署。
+
+## 一、这个文件夹里有什么
+
+| 文件 | 作用 |
+|---|---|
+| `index.html` + `about.html` + `news.html` + `events.html` + `join.html` + `directory.html` + `contact.html` + `admin.html` | 网站前端（分页面）：首页、关于、新闻、活动及报名、入会申请、会员名录、联系我们、理事管理区。各页面引用相对路径的 `style.css` / `site.js`，部署时整个文件夹一起上传 |
+| `email.html` | 理事群发邮件页：选收件人、写主题正文、预览、发测试邮件、正式群发 |
+| `unsubscribe.html` | 退订页：收件人点邮件底部的退订链接后打开，确认退订 |
+| `functions/api/admin/send-email.js` | 群发邮件后端：调 Resend API 逐封发送，记发送记录，管每天/每月额度 |
+| `functions/api/admin/email-recipients.js` | 群发前查预计收件人数和剩余额度（不返回邮箱列表） |
+| `functions/api/unsubscribe.js` | 退订接口：按 token 把会员的 email_opt_in 置 0 |
+| `style.css` | 全站共用样式，改一处全站生效 |
+| `site.js` | 全站共用 JS（日期格式化、转义、新闻/活动/会员卡片渲染） |
+| `schema.sql` | D1 数据库建表脚本（含会员、活动、报名、新闻、管理员，以及群发邮件的 `email_campaigns` / `email_sends` 表） |
+| `functions/api/apply.js` | 入会申请提交 |
+| `functions/api/directory.js` | 公开会员名录（仅已审核 + 本人同意公开） |
+| `functions/api/news.js` | 新闻列表（仅已发布） |
+| `functions/api/events.js` | 活动列表（仅已发布，含已报名人数） |
+| `functions/api/register-event.js` | 活动报名提交 |
+| `functions/api/admin/pending.js` | 待审核申请列表（理事用） |
+| `functions/api/admin/review-member.js` | 审核：通过 / 拒绝会员（理事用） |
+| `functions/api/admin/publish-news.js` | 发布新闻（理事用） |
+| `functions/api/admin/publish-event.js` | 发布活动（理事用） |
+| `wrangler.toml` | Pages + D1 绑定配置（`database_id` 需换成真实值，或在 Dashboard 里绑定） |
+| `.gitignore` | 不要提交敏感信息（密钥、本地 Wrangler 状态等） |
+
+没有编造的内容：网站里没有假理事姓名、没有假活动日期、没有假新闻。
+上线初期新闻、活动、名录都是空状态，等理事发布、校友注册审核通过后才会出现。
+
+## 二、准备工作
+
+1. 一个 Cloudflare 账号（免费即可），登录 <https://dash.cloudflare.com>
+2. 域名 `laaa.au` 已注册（你已注册好）
+3. 本文件夹的全部文件（`*.html`、`style.css`、`site.js`、`schema.sql`、`functions/`、`wrangler.toml`）
+
+## 三、第一步：建 D1 数据库，跑建表脚本
+
+1. 打开 Cloudflare Dashboard，左侧选 **Workers & Pages → D1 SQL Database**（或搜索 D1）。
+2. 点 **Create**，数据库名填 `laaa-db`，选离澳洲近的位置（系统默认即可），创建。
+3. 点进 `laaa-db`，选 **Console**，把本文件夹 `schema.sql` 的全部内容粘贴进去，点执行。
+   - 成功后应有 5 张表：`members`、`events`、`event_registrations`、`news`、`admins`。
+   - 也可以用命令行：`npx wrangler d1 execute laaa-db --file=./schema.sql --remote`
+4. 记下数据库 ID（在 D1 数据库详情页能看到），后面 `wrangler.toml` 里要用；如果全程用 Dashboard 绑定，也可以不填。
+
+**D1 免费额度（已核对 Cloudflare 官方文档）：每天读 500 万行、写 10 万行、单个库最多 500 MB、账户共 5 GB。**
+每天额度在 UTC 0 点重置。照片、文件不要存 D1（单行最大 2 MB），以后活动照片放 R2。
+校友会几百到几千人、一天几百次访问，这个额度远远够用。将来如果超出，升级 Workers Paid（每月 5 美元起）即可，不用换库。
+
+## 四、第二步：建 Pages 项目，上传网站
+
+二选一，用哪种都行：
+
+**方法 A：Dashboard 直接上传（最简单，不用命令行）**
+1. Dashboard 左侧选 **Workers & Pages → Create → Pages → Upload assets**。
+2. 项目名填 `laaa-au`，把本文件夹的全部文件（`*.html`、`style.css`、`site.js`、`functions/` 文件夹、`wrangler.toml` 等）一起上传，点 **Deploy site**。
+3. 部署成功后会给你一个 `laaa-au.pages.dev` 的临时地址，先用它测试。
+
+**方法 B：连 Git 仓库（以后改网站更方便）**
+1. 把本文件夹推到 GitHub / GitLab 仓库。
+2. Dashboard → Workers & Pages → Create → Pages → Connect to Git，选仓库和 `laaa-au` 项目。
+3. 构建设置：Framework preset 选 None，Build command 留空，Build output directory 留空（或填 `.`）。
+4. 点部署。以后改任意页面或 `style.css` 再推到仓库，网站自动重新部署。
+
+## 五、第三步：绑定 D1、设置管理员密钥
+
+这一步不做，表单提交会失败。
+
+1. 打开 Pages 项目 `laaa-au` → **Settings → Functions → D1 database bindings**，点 **Add binding**：
+   - Variable name：`DB`
+   - D1 database：选 `laaa-db`
+   - 保存后点 **Redeploy**（重新部署一次，绑定才生效）。
+2. 同一项目 → **Settings → Variables and Secrets → Add**：
+   - 变量名：`ADMIN_TOKEN`
+   - 值：一串理事共用的长随机密码（建议用密码管理器生成 32 位以上，例如 `openssl rand -base64 32` 的结果）
+   - 类型选 **Secret**（加密保存），保存后同样要点 **Redeploy**。
+   - 把这个密钥私下发给各位理事，不要写进网站代码、不要发到公开群里。
+   - 如果以后换人或怀疑泄露，在这里改掉再重新部署即可。
+3. 如果你在 `wrangler.toml` 里填了 `database_id`，也要换成真实的 D1 ID；只用 Dashboard 绑定时可以不填。
+
+## 六、第四步：把 laaa.au 接到 Cloudflare
+
+1. 在 Cloudflare Dashboard 点 **Add site**（或 **Add a domain**），输入 `laaa.au`，选 **Free** 计划。
+2. Cloudflare 会给你两个 nameserver，例如 `xxx.ns.cloudflare.com`，记下来。
+3. 去你注册 `laaa.au` 的注册商后台（域名是在哪里注册的，就去哪里），把域名的 nameserver 改成 Cloudflare 给你的那两个，保存。
+   - 注意：是改 nameserver，不是改 A 记录。改完后 DNS 由 Cloudflare 接管。
+   - 生效一般几分钟到几小时，最长 24 小时。
+4. 回到 Cloudflare，确认 `laaa.au` 状态变为 Active。
+5. 打开 Pages 项目 `laaa-au` → **Custom domains → Set up a custom domain**，输入 `laaa.au`，保存；再加一个 `www.laaa.au`（可选，同样指向这个项目）。
+6. 等几分钟，访问 <https://laaa.au>，应能打开网站首页。
+
+## 七、验证上线（按顺序测一遍）
+
+1. 打开 <https://laaa.au>，首页、关于、新闻、活动、入会、名录、联系都能打开，手机上也能正常看。
+2. 新闻、活动、名录一开始都是空状态（“暂无新闻 / 暂无活动 / 暂无公开会员”），这是正常的，说明没有假数据。
+3. 在入会申请表里用你自己的信息提交一次（毕业年份、院系、城市、邮箱都要填），应提示“申请已提交，等待理事审核”。
+4. 打开 <https://laaa.au/admin.html> 理事管理区，输入 ADMIN_TOKEN 和你的姓名，点“查看待审核申请”，应能看到你刚提交的申请，点“通过”。
+5. 打开 <https://laaa.au/directory.html>，会员名录里应出现你（按你选的公开范围显示）。
+6. 在管理区发布一条测试新闻和一个测试活动，确认新闻列表、活动列表和活动报名都能用；确认无误后可删除测试内容（在 D1 Console 里执行 `DELETE FROM news WHERE id = ?;` 等，或等理事正式发布后覆盖）。
+7. 把 ADMIN_TOKEN 发给其他理事，告诉他们管理区在 <https://laaa.au/admin.html>。
+8. 群发邮件测试（已按第十四节设好 RESEND_API_KEY 后）：打开 <https://laaa.au/email.html>，填密钥和姓名，查一次预计收件人数，先给自己发一封测试邮件，确认能收到再正式群发。
+
+**理事共同审核流程：** 校友提交申请 → 任何一位理事在管理区看到待审核 → 点通过/拒绝并填自己的姓名留痕 → 通过且本人同意公开的才进名录。新闻、活动同理，任何一位理事都能发布，发布人姓名会显示在内容上。
+
+## 八、日常维护
+
+- **备份：** 定期在 D1 数据库页导出，或用 `npx wrangler d1 export laaa-db --remote --output=backup.sql`。
+- **改内容：** 新闻、活动、审核都在网站管理区（`/admin.html`）操作，不用改代码。改页面文字/样式才需要改对应的 `*.html` 或 `style.css` 后重新部署。
+- **不要提交到公开仓库的东西：** ADMIN_TOKEN、D1 的真实 ID 以外的密钥、`.dev.vars`、`.wrangler/`（见 `.gitignore`）。
+- **出问题时：** 先看 Dashboard → Pages → Deployments 的部署日志和 Functions 日志；表单提交失败多半是 D1 没绑定或没重新部署。
+
+## 九、一期不做的功能（二期）
+
+以下功能一期 MVP 没有，需要时再做，不要以为上线就有：
+
+1. **登录后的完整名录：** 一期名录只显示公开信息，没有登录、没有站内私信。想联系某位校友，先通过理事会转达。
+2. **活动签到二维码：** 一期只有报名和已报名人数统计，现场签到靠人工核对名单。
+3. **邮件通知：** 已做群发邮件（见第十四节）：理事在管理区给已审核、同意接收的会员群发活动通知和新闻，走 Resend 免费版。审核结果、活动变动的单封自动通知还没做，仍靠理事人工通知。
+4. **每人独立管理员账号：** 一期理事共用一个 ADMIN_TOKEN，靠填写姓名留痕；二期再做每人独立登录和权限。
+5. **会费 / 收费：** 按你的要求，一期不收费，没有支付功能。
+6. **活动照片相册：** 一期没有上传照片功能，照片放 R2 + 相册页是二期。
+
+## 十、常见问题
+
+- **表单提交提示“提交失败”：** 多半是 D1 没绑定或改了设置后没点 Redeploy。按第五步检查绑定和 ADMIN_TOKEN。
+- **打开 laaa.au 还是旧页面 / 打不开：** nameserver 刚改完还没生效，等几小时再试；也可以先用 `laaa-au.pages.dev` 那个临时地址测试网站本身是否正常。
+- **想换管理员密钥：** 在 Settings → Variables and Secrets 里改 ADMIN_TOKEN，重新部署，旧密钥立即失效。
+
+## 十一、版本管理（推荐用 Git + Pages 自动部署）
+
+**首选：Git 仓库 + Connect to Git**
+1. 在 GitHub（或 GitLab）建一个 Private 私有仓库，把本文件夹全部文件推上去。不要用 Public 公开仓库。
+2. Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git，选这个仓库，项目名 `laaa-au`。
+3. 构建设置：Framework preset 选 None，Build command 留空，Build output directory 留空（或 `.`）。
+4. 以后改网站：本地改文件 → `git commit` 写清楚改了什么（例如“首页 hero 文案微调”）→ `git push`，Cloudflare 自动重新部署，不用手动上传。
+5. 分支建议：`main` 分支就是正式站 `laaa.au`；想试大改动时新建一个分支（例如 `preview-redesign`），Cloudflare 会自动给这个分支一个预览地址（`xxx.laaa-au.pages.dev`），看好没问题再合并到 `main`。
+
+**没有 Git 时的退路：Dashboard 手动上传**
+- 每次改完把整个文件夹重新上传一次，Cloudflare 会生成一个新 Deployment，旧的 Deployment 还在 Deployments 列表里。
+- 出问题回滚：Deployments 里找到上一个好的版本 → 点进去 → Redeploy / Rollback，几分钟就回到上一版，不用重新传文件。
+- 手动上传没有改动记录，所以本地文件夹要自己做版本：每次大改前把文件夹复制一份，名字带日期，例如 `laaa-website-2026-12-05`，或打个 zip 存好。
+
+**版本管理通用规则**
+- 代码和内容分开管：页面/样式/接口是代码，用 Git 管；新闻、活动、会员是数据，存在 D1 里，用下面的备份办法管，不要把数据写进 HTML 里。
+- 改数据库结构（`schema.sql`）前，先备份 D1，再改。加字段用 `ALTER TABLE`，不要删表重建。
+- 每次部署前记一下改了什么、为什么改，出问题时能快速定位是哪次部署出的事。
+
+## 十二、部署注意事项
+
+1. **先测临时地址，再挂正式域名：** 第一次和每次大改，先用 `laaa-au.pages.dev` 打开，首页、每个页面、手机显示、表单都点一遍，没问题再确认 `laaa.au`。
+2. **改了绑定和密钥一定要 Redeploy：** D1 绑定、ADMIN_TOKEN 这些设置改完不会自动生效，必须在 Pages 项目里点 Redeploy 重新部署一次，否则表单会提交失败。
+3. **整文件夹一起上传，别漏文件：** `style.css`、`site.js`、`functions/` 漏任何一个，网站就会像之前那样没样式或接口报错。上传前检查文件列表是否齐全。
+4. **密钥绝不进仓库、绝不进代码：** ADMIN_TOKEN 只放在 Dashboard → Variables and Secrets（Secret 类型），不要写进 `wrangler.toml`、不要写进 HTML/JS、不要发到公开群。D1 的真实 database_id 可以放 `wrangler.toml`，但 ADMIN_TOKEN 不行。
+5. **不要直接在正式站上试：** 试新功能用分支预览地址或 `pages.dev`，确认好再合并到 `main` / 部署到 `laaa.au`。
+6. **改 nameserver 后等生效：** 换 nameserver 后 DNS 生效一般几分钟到几小时，最长 24 小时。这期间 `laaa.au` 可能打不开或还是旧页面，先用 `pages.dev` 测试网站本身。
+7. **部署后检查清单：** 首页样式正常 → 每个页面能打开 → 提交一次入会申请 → 管理区审核通过 → 名录出现 → 发布一条测试新闻/活动并报名。都通过才算这次部署成功。
+
+## 十三、整站备份建议
+
+整站分三部分备份，缺哪部分都不能完整恢复：
+
+**1. 代码（页面、样式、接口、配置）—— 用 Git**
+- 主备份：GitHub / GitLab 私有仓库，每次改动都 commit + push。
+- 第二份：本地电脑一份完整文件夹；第三份：定期（例如每月一次，或每次大改后）把文件夹打 zip，存到你的 QNAP NAS 或另一块硬盘上。
+- 恢复：从 Git 仓库重新 clone 一份，或解压 zip，就能重新部署。
+
+**2. 数据（D1 数据库：会员、活动、报名、新闻）—— 定期导出**
+- 导出命令：`npx wrangler d1 export laaa-db --remote --output=backup-YYYY-MM-DD.sql`
+- 频率建议：平时每月一次；办大型活动前、改数据库结构前、换管理员前，各多做一次。
+- 导出文件和代码分开存，不要只放同一台电脑，最好也放一份到 NAS。
+- D1 自带的 Time Travel 免费版只能回退 7 天，不能当备份用，只能应急。
+- 恢复测试：每半年拿一次备份，在 Dashboard 新建一个测试 D1 库（例如 `laaa-db-test`）导入，看能不能正常打开，确认备份不是坏的。
+
+**3. 账号和配置—— 记在密码管理器里**
+- Cloudflare 账号、域名注册商账号、GitHub 账号、ADMIN_TOKEN，都存在 Dashlane 里，不要只记在聊天记录或某个文件里。
+- DNS 记录：在 Cloudflare → 域名 → DNS 里截图或导出一份，存在 NAS 上。万一域名要迁走，照着这份能重建。
+- 部署清单：把这份 README 和每次的部署步骤留好，新理事接手时照着做就行。
+
+**一句话总结：** 代码靠 Git，数据靠定期导出，账号靠密码管理器，三样都有，网站丢了也能在半天内重建。
+
+## 十四、会员邮件群发（Resend 免费版）
+
+群发邮件走 Resend，不走 Cloudflare 自带的发信（Cloudflare 免费发信只允许发给已验证的收件人，不适合群发；以前网上说的 MailChannels 免费也已取消）。
+
+**免费额度：每天最多 100 封、每月最多 3000 封。** 超过当天额度会停下，剩下的第二天再来本页继续发（同一批自动接着发，不会重复）。会员超过 100 人时一次群发要分几天，或升级 Resend Pro（每月 $20、5 万封）。
+
+### 设置步骤（只需做一次）
+
+1. **注册 Resend：** 打开 <https://resend.com> 注册免费账号（不用信用卡）。
+2. **添加并验证域名：** Resend 后台 → Domains → Add Domain，输入 `laaa.au`。Resend 会给出几条 DNS 记录（SPF、DKIM、DMARC），去 Cloudflare Dashboard → 域名 `laaa.au` → DNS，把这几条记录加上，等 Resend 显示 Verified（一般几分钟到几小时）。
+   - 注意：发件域名必须验证，否则邮件发不出去或进垃圾箱。验证的是发信身份，不影响网站本身的 DNS。
+3. **创建 API Key：** Resend 后台 → API Keys → Create API Key，权限选 Sending access，复制下来（只显示一次，丢了要重新建）。
+4. **在 Cloudflare 里设置 Secret：** 打开 Pages 项目 `laaa-au` → Settings → Variables and Secrets → Add：
+   - 变量名：`RESEND_API_KEY`，值：上一步复制的 Key，类型选 **Secret**。
+   - 发件人不用另设，默认是“兰州大学澳大利亚校友会 <info@laaa.au>”；想改发件名或地址，在同一页加一个普通变量 `EMAIL_FROM`（例如 `兰州大学澳洲校友会 <newsletter@laaa.au>`，域名必须是已验证的 `laaa.au`）。
+   - API Key 绝不写进代码、绝不提交到 Git、绝不发到公开群。
+5. **Redeploy：** 改完 Secret 后在 Pages 项目里点 **Redeploy** 重新部署一次，否则新 Secret 不生效。
+6. **跑数据库迁移：** 如果数据库是 2026-12-05 之前建好的老库，在 D1 Console 里执行 `schema.sql` 文末注释里的两行 `ALTER TABLE`（给 members 加 `email_opt_in` / `unsubscribe_token` 列），再执行一遍整文件建 `email_campaigns` / `email_sends` 表。新库直接跑整文件即可，迁移行不用跑。
+
+### 理事使用流程
+
+1. 打开 <https://laaa.au/email.html>，填 ADMIN_TOKEN 和自己的姓名。
+2. 选收件人：全部会员，或按城市、毕业年份筛选；点“查看预计收件人数”，只显示人数，不显示邮箱列表。
+3. 写主题和正文（纯文本，换行自动分段），点“预览”看效果。
+4. 先填自己的邮箱发一封测试邮件，确认能收到、样式和退订链接都没问题。
+5. 点“正式发送”。每人单独收到一封，不会看到别人的邮箱。系统按每天 100 封的额度自动分批，页面会显示“已发 X/Y 封”，没发完会自动接着发；当天额度用完会停下，第二天再来本页继续发同一批。
+
+### 合规要求（澳洲反垃圾邮件法 Spam Act）
+
+- 只发给已审核通过、且在入会时勾选“同意接收校友会邮件”的会员；退订过的（email_opt_in=0）自动排除。
+- 每封邮件底部都有发件人说明（兰州大学澳大利亚校友会 laaa.au）和退订链接，收件人点链接后立即退订，不用再联系理事。
+- 不要买名单、不要给没入会的人群发；群发内容只发校友会自己的活动和新闻，不要发商业广告。

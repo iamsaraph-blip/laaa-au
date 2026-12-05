@@ -1,0 +1,39 @@
+# 兰州大学澳洲校友会 laaa.au — Cloudflare Pages 配置
+# 部署方式：Cloudflare Dashboard 上传 / 直连 Git 仓库均可（见 README.md）
+# 注意：这里的 Cloudflare 连接是只读的，不能由 Muse 直接替你部署，
+# 请按 README.md 在 Dashboard 里由你本人操作。
+
+name = "laaa-au"
+compatibility_date = "2026-12-01"
+
+# Pages 项目：根目录就是本文件夹，构建命令为空（纯静态 + Functions）
+# 若用 Wrangler 本地部署：npx wrangler pages deploy . --project-name=laaa-au
+[pages]
+# pages_build_output_dir = "."
+
+# D1 数据库绑定：代码里用 env.DB 访问，表见 schema.sql
+# 先在 Dashboard 建好 D1 数据库 laaa-db，再把下面 database_id 换成真实 ID；
+# 也可以不填 database_id，只在 Dashboard > Pages > Settings > Functions
+# > D1 database bindings 里绑定，效果一样。
+[[d1_databases]]
+binding = "DB"
+database_name = "laaa-db"
+database_id = "c046e7ec-caee-4b24-907a-a1e9562e7f4f"
+
+# 管理员密钥：不要写在这里、不要提交到 Git。
+# 在 Dashboard > Pages > Settings > Variables and Secrets 里设：
+#   ADMIN_TOKEN = 一串理事们共用的长随机密码（例如用密码管理器生成 32 位以上）
+# 理事审核、发布新闻/活动时，前端管理区输入该密钥，后端校验。
+# 二期再改成每人独立账号登录。
+# 本地开发如需测试：npx wrangler pages dev --d1=DB=laaa-db
+
+# 群发邮件（Resend 免费版）：不要把 API Key 写在这里、不要提交到 Git。
+# 在 Dashboard > Pages > Settings > Variables and Secrets 里设：
+#   RESEND_API_KEY = 在 resend.com 创建的 API Key（Secret 类型，见 README 第十四节）
+#   EMAIL_FROM     = 发件人（可选；不设时默认“兰州大学澳大利亚校友会 <info@laaa.au>”）
+#   注意：发件域名 laaa.au 必须先在 Resend 里验证（加 SPF/DKIM/DMARC 记录），
+#   否则邮件发不出去或进垃圾箱。改了 Secret 后要点 Redeploy。
+# 本地开发如需测试：npx wrangler pages dev --d1=DB=laaa-db
+#   并在 .dev.vars 里写 RESEND_API_KEY（.dev.vars 已在 .gitignore 里，不会提交）。
+[vars]
+EMAIL_FROM = "兰州大学澳大利亚校友会 <info@laaa.au>"
