@@ -205,17 +205,27 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
   const username = document.getElementById('login-username').value.trim();
   const password = document.getElementById('login-password').value;
   const remember = document.getElementById('login-remember').checked;
+  let r;
   try {
-    const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
-    const d = await r.json();
-    if (!d.ok) { showMsg(msg, false, d.error || '登录失败'); return; }
-    storeAdminSession(d.token, d.name, remember);
-    document.getElementById('admin-token').value = d.token;
-    document.getElementById('admin-name').value = d.name;
-    showMsg(msg, true, '登录成功');
-    applyLogin(d.name);
-    document.getElementById('load-pending').click();
-  } catch { showMsg(msg, false, '登录失败，请稍后再试'); }
+    r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+  } catch (err) {
+    showMsg(msg, false, '网络请求没发出去，请检查网络后重试（' + (err && err.message ? err.message : '未知错误') + '）');
+    return;
+  }
+  let d;
+  try {
+    d = await r.json();
+  } catch {
+    showMsg(msg, false, '服务器返回异常（HTTP ' + r.status + '），请刷新页面重试');
+    return;
+  }
+  if (!d.ok) { showMsg(msg, false, d.error || '登录失败'); return; }
+  storeAdminSession(d.token, d.name, remember);
+  document.getElementById('admin-token').value = d.token;
+  document.getElementById('admin-name').value = d.name;
+  showMsg(msg, true, '登录成功');
+  applyLogin(d.name);
+  document.getElementById('load-pending').click();
 });
 document.getElementById('logout-btn').addEventListener('click', applyLogout);
 document.getElementById('create-user-form').addEventListener('submit', async (e) => {
