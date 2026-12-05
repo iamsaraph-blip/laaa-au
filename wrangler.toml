@@ -20,6 +20,15 @@ binding = "DB"
 database_name = "laaa-db"
 database_id = "c046e7ec-caee-4b24-907a-a1e9562e7f4f"
 
+# R2 图片存储（文章配图）：代码里用 env.MEDIA_BUCKET 访问，桶名 laaa-media。
+# 桶要在 Dashboard > R2 里先建好，再在 Dashboard > Pages > Settings > Functions
+# > R2 bucket bindings 里绑定（binding 名 MEDIA_BUCKET），然后 Redeploy 一次。
+# 图片对外走站内地址 /media/news/<key>（functions/media/[[path]].js），
+# 桶本身不用开公开访问。见 README 第十六节。
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "laaa-media"
+
 # 管理员密钥：不要写在这里、不要提交到 Git。
 # 在 Dashboard > Pages > Settings > Variables and Secrets 里设：
 #   ADMIN_TOKEN = 一串理事们共用的长随机密码（例如用密码管理器生成 32 位以上）

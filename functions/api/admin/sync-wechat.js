@@ -119,11 +119,18 @@ export async function onRequestPost(context) {
     }
 
     // 已同步过的文章 id（去重用；新闻量小，全量读出来没问题）
+    // 包含理事在管理区删掉的微信文章 id，删了的下次同步不再拉回来
     const existing = new Set();
     const rows = await env.DB.prepare(
       'SELECT wechat_article_id FROM news WHERE wechat_article_id IS NOT NULL'
     ).all();
     for (const r of (rows.results || [])) existing.add(r.wechat_article_id);
+    try {
+      const deleted = await env.DB.prepare(
+        'SELECT wechat_article_id FROM wechat_deleted_ids'
+      ).all();
+      for (const r of (deleted.results || [])) existing.add(r.wechat_article_id);
+    } catch { /* 老库还没建 wechat_deleted_ids 表时忽略，迁移后就有 */ }
 
     let inserted = 0, skipped = 0, checked = 0, totalCount = 0;
     const found = []; // dry-run 时返回的候选文章

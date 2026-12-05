@@ -204,3 +204,18 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_news_wechat_article
 -- ============================================================
 -- ALTER TABLE members ADD COLUMN email_opt_in INTEGER NOT NULL DEFAULT 1;
 -- ALTER TABLE members ADD COLUMN unsubscribe_token TEXT;
+
+-- ============================================================
+-- 文章/会员管理迁移（2026-12-05）
+-- 已有数据库在 D1 Console 里单独跑一次；新库不用跑（下面建表已包含）。
+-- 作用：理事在管理区删掉一篇微信同步来的文章后，记下它的
+-- wechat_article_id，下次同步时不再把它拉回来。
+-- ============================================================
+-- CREATE TABLE IF NOT EXISTS wechat_deleted_ids (
+--   wechat_article_id TEXT PRIMARY KEY,
+--   deleted_at TEXT NOT NULL DEFAULT (datetime('now'))
+-- );
+CREATE TABLE IF NOT EXISTS wechat_deleted_ids (
+  wechat_article_id TEXT PRIMARY KEY,
+  deleted_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

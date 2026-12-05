@@ -6,7 +6,9 @@
 <title>理事管理区 | 兰州大学澳大利亚校友会</title>
 <meta name="description" content="理事管理区 — 审核入会申请、发布新闻与活动。">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdn.quilljs.com/1.3.6/quill.snow.css">
 <script src="site.js"></script>
+<script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
 </head>
 <body>
 
@@ -57,14 +59,40 @@
       </div>
 
       <div class="card">
-        <h3>发布新闻</h3>
+        <h3 id="news-form-title">发布新闻</h3>
         <form id="news-form">
+          <input type="hidden" id="news-edit-id" value="">
           <label for="news-title">标题 <span>*</span></label><input id="news-title" required maxlength="200">
           <label for="news-summary">摘要</label><input id="news-summary" maxlength="300">
-          <label for="news-body">正文</label><textarea id="news-body" maxlength="10000"></textarea>
-          <p style="margin-top:14px"><button class="btn secondary" type="submit">发布新闻</button></p>
+          <label>正文（图文编辑器：可加粗、标题、列表、链接、图片）</label>
+          <div id="news-editor" style="background:#fff;border:1px solid var(--line);border-radius:12px;min-height:180px"></div>
+          <textarea id="news-body" maxlength="10000" style="display:none" placeholder="编辑器加载失败时在这里用纯文本写正文"></textarea>
+          <p class="hint" id="news-editor-hint">图片点工具栏的图片按钮上传（JPG / PNG / WebP / GIF，单张 5 MB 以内），存在网站自己的图片库里。</p>
+          <p style="margin-top:14px"><button class="btn secondary" type="submit" id="news-submit">发布新闻</button>
+          <button class="btn secondary" type="button" id="news-cancel-edit" style="display:none">取消编辑</button></p>
           <div class="msg" id="news-msg" role="status"></div>
         </form>
+      </div>
+
+      <div class="card">
+        <h3>文章管理</h3>
+        <p>查看、编辑、下架、删除已发布的新闻（含微信同步来的文章；删掉的微信文章下次同步不会再拉回来）。</p>
+        <p style="margin-top:14px"><button class="btn secondary" type="button" id="load-news-list">加载文章列表</button></p>
+        <div id="news-list" style="margin-top:14px"></div>
+        <div class="msg" id="news-list-msg" role="status"></div>
+      </div>
+
+      <div class="card">
+        <h3>会员管理</h3>
+        <p>查看全部会员（含待审核、已通过、已拒绝），可看全部信息（邮箱、微信、审核记录），可编辑资料、通过/拒绝、删除。</p>
+        <p style="margin-top:14px">
+          <button class="btn secondary" type="button" data-member-filter="">全部会员</button>
+          <button class="btn secondary" type="button" data-member-filter="pending">待审核</button>
+          <button class="btn secondary" type="button" data-member-filter="approved">已通过</button>
+          <button class="btn secondary" type="button" data-member-filter="rejected">已拒绝</button>
+        </p>
+        <div id="member-list" style="margin-top:14px"></div>
+        <div class="msg" id="member-msg" role="status"></div>
       </div>
 
       <div class="card">
@@ -122,16 +150,245 @@ document.getElementById('load-pending').addEventListener('click', async () => {
   } catch { showMsg(msg, false, '加载失败，请稍后再试'); }
 });
 
+// 图文编辑器（Quill，CDN 加载；加载失败时退回纯文本框）
+let quill = null;
+function initEditor() {
+  const box = document.getElementById('news-editor');
+  const fallback = document.getElementById('news-body');
+  if (window.Quill) {
+    quill = new Quill(box, {
+      theme: 'snow',
+      placeholder: '在这里写正文，可以加粗、插图片……',
+      modules: {
+        toolbar: {
+          container: [
+            [{ header: [1, 2, 3, false] }],
+            ['bold', 'italic', 'underline'],
+            [{ list: 'ordered' }, { list: 'bullet' }],
+            ['blockquote', 'link', 'image'],
+            ['clean'],
+          ],
+          handlers: {
+            image: () => {
+              const input = document.createElement('input');
+              input.type = 'file';
+              input.accept = 'image/jpeg,image/png,image/webp,image/gif';
+              input.onchange = async () => {
+                const file = input.files && input.files[0];
+                if (!file) return;
+                const msg = document.getElementById('news-msg');
+                try {
+                  const fd = new FormData();
+                  fd.append('image', file);
+                  const r = await fetch('/api/admin/upload-image', { method: 'POST', headers: { 'X-Admin-Token': document.getElementById('admin-token').value.trim() }, body: fd });
+                  const d = await r.json();
+                  if (!d.ok) { showMsg(msg, false, d.error || '图片上传失败'); return; }
+                  const range = quill.getSelection(true);
+                  quill.insertEmbed(range.index, 'image', d.url);
+                  quill.setSelection(range.index + 1);
+                } catch { showMsg(msg, false, '图片上传失败，请稍后再试'); }
+              };
+              input.click();
+            },
+          },
+        },
+      },
+    });
+  } else {
+    box.style.display = 'none';
+    fallback.style.display = '';
+    document.getElementById('news-editor-hint').textContent = '编辑器没加载出来（可能网络打不开 CDN），先用纯文本写正文，刷新页面可再试。';
+  }
+}
+initEditor();
+function editorHtml() {
+  if (quill) return quill.root.innerHTML;
+  return document.getElementById('news-body').value;
+}
+function setEditorHtml(html) {
+  if (quill) quill.root.innerHTML = html || '';
+  else document.getElementById('news-body').value = (html || '').replace(/<[^>]+>/g, '');
+}
+function resetNewsForm() {
+  document.getElementById('news-edit-id').value = '';
+  document.getElementById('news-form-title').textContent = '发布新闻';
+  document.getElementById('news-submit').textContent = '发布新闻';
+  document.getElementById('news-cancel-edit').style.display = 'none';
+  document.getElementById('news-title').value = '';
+  document.getElementById('news-summary').value = '';
+  setEditorHtml('');
+}
+
 document.getElementById('news-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = document.getElementById('news-msg');
+  const editId = document.getElementById('news-edit-id').value;
+  const payload = {
+    title: document.getElementById('news-title').value.trim(),
+    summary: document.getElementById('news-summary').value.trim(),
+    body: editorHtml(),
+    body_html: quill ? 1 : 0,
+    created_by: adminName(),
+  };
   try {
-    const r = await fetch('/api/admin/publish-news', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ title: document.getElementById('news-title').value.trim(), summary: document.getElementById('news-summary').value.trim(), body: document.getElementById('news-body').value.trim(), created_by: adminName() }) });
+    const url = editId ? '/api/admin/update-news' : '/api/admin/publish-news';
+    if (editId) payload.id = Number(editId);
+    const r = await fetch(url, { method: 'POST', headers: adminHeaders(), body: JSON.stringify(payload) });
     const d = await r.json();
     showMsg(msg, d.ok, d.ok ? d.message : (d.error || '发布失败'));
-    if (d.ok) e.target.reset();
+    if (d.ok) { resetNewsForm(); loadNewsList(); }
   } catch { showMsg(msg, false, '发布失败，请稍后再试'); }
 });
+document.getElementById('news-cancel-edit').addEventListener('click', () => {
+  resetNewsForm();
+  document.getElementById('news-msg').textContent = '';
+});
+
+// 文章管理：列表 / 编辑 / 上架 / 下架 / 删除
+let cachedNews = [];
+async function loadNewsList() {
+  const box = document.getElementById('news-list');
+  const msg = document.getElementById('news-list-msg');
+  try {
+    const r = await fetch('/api/admin/news', { headers: { 'X-Admin-Token': document.getElementById('admin-token').value.trim() } });
+    const d = await r.json();
+    if (!d.ok) { showMsg(msg, false, d.error || '加载失败'); return; }
+    cachedNews = d.news || [];
+    showMsg(msg, true, '共 ' + cachedNews.length + ' 篇');
+    if (cachedNews.length === 0) { box.innerHTML = '<div class="empty"><strong>还没有文章</strong>发布新闻后会显示在这里。</div>'; return; }
+    box.innerHTML = cachedNews.map((n) => '<div class="card"><b>' + esc(n.title) + '</b> '
+      + '<span class="meta">' + fmtDay(n.published_at || n.created_at) + ' · ' + (n.status === 'published' ? '已发布' : '已下架') + (n.wechat_article_id ? ' · 微信同步' : '') + (n.created_by ? ' · ' + esc(n.created_by) : '') + '</span>'
+      + (n.summary ? '<p class="meta">' + esc(n.summary) + '</p>' : '')
+      + '<p><button class="small-btn" data-news-edit="' + n.id + '">编辑</button> '
+      + (n.status === 'published'
+        ? '<button class="small-btn" data-news-status="' + n.id + '" data-to="draft">下架</button> '
+        : '<button class="small-btn" data-news-status="' + n.id + '" data-to="published">重新上架</button> ')
+      + '<button class="small-btn reject" data-news-del="' + n.id + '">删除</button></p></div>').join('');
+    box.querySelectorAll('[data-news-edit]').forEach((btn) => btn.addEventListener('click', () => {
+      const n = cachedNews.find((x) => x.id === Number(btn.dataset.newsEdit));
+      if (!n) return;
+      document.getElementById('news-edit-id').value = n.id;
+      document.getElementById('news-form-title').textContent = '编辑新闻';
+      document.getElementById('news-submit').textContent = '保存修改';
+      document.getElementById('news-cancel-edit').style.display = '';
+      document.getElementById('news-title').value = n.title || '';
+      document.getElementById('news-summary').value = n.summary || '';
+      if (n.body_html) {
+        setEditorHtml(n.body || '');
+      } else if (quill) {
+        quill.setText(n.body || '');
+      } else {
+        document.getElementById('news-body').value = n.body || '';
+      }
+      document.getElementById('news-form').scrollIntoView({ behavior: 'smooth' });
+    }));
+    box.querySelectorAll('[data-news-status]').forEach((btn) => btn.addEventListener('click', async () => {
+      const n = cachedNews.find((x) => x.id === Number(btn.dataset.newsStatus));
+      if (!n) return;
+      try {
+        const rr = await fetch('/api/admin/update-news', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id: n.id, title: n.title, summary: n.summary || '', body: n.body || '', body_html: n.body_html ? 1 : 0, status: btn.dataset.to }) });
+        const dd = await rr.json();
+        showMsg(msg, dd.ok, dd.ok ? (btn.dataset.to === 'draft' ? '已下架' : '已重新上架') : (dd.error || '操作失败'));
+        if (dd.ok) loadNewsList();
+      } catch { showMsg(msg, false, '操作失败，请稍后再试'); }
+    }));
+    box.querySelectorAll('[data-news-del]').forEach((btn) => btn.addEventListener('click', async () => {
+      const n = cachedNews.find((x) => x.id === Number(btn.dataset.newsDel));
+      if (!n || !window.confirm('确定删除「' + (n.title || '') + '」吗？删了就找不回来了。')) return;
+      try {
+        const rr = await fetch('/api/admin/delete-news', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id: n.id }) });
+        const dd = await rr.json();
+        showMsg(msg, dd.ok, dd.ok ? dd.message : (dd.error || '删除失败'));
+        if (dd.ok) loadNewsList();
+      } catch { showMsg(msg, false, '删除失败，请稍后再试'); }
+    }));
+  } catch { showMsg(msg, false, '加载失败，请稍后再试'); }
+}
+document.getElementById('load-news-list').addEventListener('click', loadNewsList);
+
+// 会员管理：列表 / 筛选 / 编辑 / 通过 / 拒绝 / 删除
+let cachedMembers = [];
+const statusText = { pending: '待审核', approved: '已通过', rejected: '已拒绝' };
+async function loadMembers(filter) {
+  const box = document.getElementById('member-list');
+  const msg = document.getElementById('member-msg');
+  try {
+    const q = filter ? '?status=' + encodeURIComponent(filter) : '';
+    const r = await fetch('/api/admin/members' + q, { headers: { 'X-Admin-Token': document.getElementById('admin-token').value.trim() } });
+    const d = await r.json();
+    if (!d.ok) { showMsg(msg, false, d.error || '加载失败'); return; }
+    cachedMembers = d.members || [];
+    showMsg(msg, true, '共 ' + cachedMembers.length + ' 人');
+    if (cachedMembers.length === 0) { box.innerHTML = '<div class="empty"><strong>没有符合条件的会员</strong></div>'; return; }
+    box.innerHTML = cachedMembers.map((m) => '<div class="card" id="member-' + m.id + '"><b>' + esc(m.name) + '</b> '
+      + '<span class="meta">' + esc(m.graduation_year) + ' 届 · ' + esc(m.faculty) + ' · ' + esc(m.city) + ' · ' + statusText[m.status] + '</span>'
+      + '<p class="meta">邮箱 ' + esc(m.email) + (m.wechat ? ' · 微信 ' + esc(m.wechat) : '') + ' · 公开范围 ' + esc(m.visibility)
+      + ' · 群发邮件 ' + (m.email_opt_in ? '同意接收' : '已退订') + ' · 申请于 ' + fmtDay(m.created_at)
+      + (m.reviewed_by ? ' · ' + statusText[m.status] + '人 ' + esc(m.reviewed_by) : '') + '</p>'
+      + (m.note ? '<p>' + esc(m.note) + '</p>' : '')
+      + '<p><button class="small-btn" data-member-edit="' + m.id + '">编辑资料</button> '
+      + (m.status === 'pending' ? '<button class="small-btn approve" data-member-review="' + m.id + '" data-action="approve">通过</button> <button class="small-btn reject" data-member-review="' + m.id + '" data-action="reject">拒绝</button> ' : '')
+      + '<button class="small-btn reject" data-member-del="' + m.id + '">删除</button></p>'
+      + '<div class="member-edit" style="display:none;margin-top:12px"></div></div>').join('');
+    box.querySelectorAll('[data-member-review]').forEach((btn) => btn.addEventListener('click', async () => {
+      if (!adminName()) { showMsg(msg, false, '请先在顶部填写你的姓名，审核需要留痕。'); return; }
+      try {
+        const rr = await fetch('/api/admin/review-member', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ member_id: Number(btn.dataset.memberReview), action: btn.dataset.action, reviewed_by: adminName() }) });
+        const dd = await rr.json();
+        showMsg(msg, dd.ok, dd.ok ? dd.message : (dd.error || '审核失败'));
+        if (dd.ok) loadMembers(currentMemberFilter);
+      } catch { showMsg(msg, false, '审核失败，请稍后再试'); }
+    }));
+    box.querySelectorAll('[data-member-del]').forEach((btn) => btn.addEventListener('click', async () => {
+      const m = cachedMembers.find((x) => x.id === Number(btn.dataset.memberDel));
+      if (!m || !window.confirm('确定删除会员「' + (m.name || '') + '」吗？删了就找不回来了。')) return;
+      try {
+        const rr = await fetch('/api/admin/delete-member', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id: m.id }) });
+        const dd = await rr.json();
+        showMsg(msg, dd.ok, dd.ok ? dd.message : (dd.error || '删除失败'));
+        if (dd.ok) loadMembers(currentMemberFilter);
+      } catch { showMsg(msg, false, '删除失败，请稍后再试'); }
+    }));
+    box.querySelectorAll('[data-member-edit]').forEach((btn) => btn.addEventListener('click', () => {
+      const m = cachedMembers.find((x) => x.id === Number(btn.dataset.memberEdit));
+      const wrap = document.querySelector('#member-' + m.id + ' .member-edit');
+      if (!m || !wrap) return;
+      if (wrap.style.display !== 'none') { wrap.style.display = 'none'; wrap.innerHTML = ''; return; }
+      wrap.style.display = '';
+      wrap.innerHTML = '<div class="row" style="display:flex;gap:12px;flex-wrap:wrap">'
+        + '<div style="flex:1;min-width:140px"><label>姓名 *</label><input data-f="name" value="' + esc(m.name) + '"></div>'
+        + '<div style="flex:1;min-width:100px"><label>毕业年份 *</label><input data-f="graduation_year" type="number" value="' + esc(m.graduation_year) + '"></div>'
+        + '<div style="flex:1;min-width:140px"><label>院系 *</label><input data-f="faculty" value="' + esc(m.faculty) + '"></div>'
+        + '<div style="flex:1;min-width:140px"><label>城市 *</label><input data-f="city" value="' + esc(m.city) + '"></div></div>'
+        + '<label>微信</label><input data-f="wechat" value="' + esc(m.wechat || '') + '">'
+        + '<label>邮箱 *</label><input data-f="email" value="' + esc(m.email) + '">'
+        + '<label>公开范围</label><select data-f="visibility">'
+        + '<option value="name_year"' + (m.visibility === 'name_year' ? ' selected' : '') + '>仅姓名 + 毕业年份</option>'
+        + '<option value="name_faculty_city"' + (m.visibility === 'name_faculty_city' ? ' selected' : '') + '>姓名 + 院系 + 城市 + 毕业年份</option>'
+        + '<option value="private"' + (m.visibility === 'private' ? ' selected' : '') + '>不公开</option></select>'
+        + '<label>状态</label><select data-f="status">'
+        + '<option value="pending"' + (m.status === 'pending' ? ' selected' : '') + '>待审核</option>'
+        + '<option value="approved"' + (m.status === 'approved' ? ' selected' : '') + '>已通过</option>'
+        + '<option value="rejected"' + (m.status === 'rejected' ? ' selected' : '') + '>已拒绝</option></select>'
+        + '<label>备注</label><input data-f="note" value="' + esc(m.note || '') + '">'
+        + '<p style="margin-top:12px"><button class="small-btn approve" data-save="' + m.id + '">保存</button></p>';
+      wrap.querySelector('[data-save]').addEventListener('click', async () => {
+        const get = (f) => wrap.querySelector('[data-f="' + f + '"]').value.trim();
+        try {
+          const rr = await fetch('/api/admin/update-member', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id: m.id, name: get('name'), graduation_year: Number(get('graduation_year')), faculty: get('faculty'), city: get('city'), wechat: get('wechat'), email: get('email'), visibility: get('visibility'), status: get('status'), note: get('note') }) });
+          const dd = await rr.json();
+          showMsg(msg, dd.ok, dd.ok ? dd.message : (dd.error || '保存失败'));
+          if (dd.ok) loadMembers(currentMemberFilter);
+        } catch { showMsg(msg, false, '保存失败，请稍后再试'); }
+      });
+    }));
+  } catch { showMsg(msg, false, '加载失败，请稍后再试'); }
+}
+let currentMemberFilter = '';
+document.querySelectorAll('[data-member-filter]').forEach((btn) => btn.addEventListener('click', () => {
+  currentMemberFilter = btn.dataset.memberFilter;
+  loadMembers(currentMemberFilter);
+}));
 
 document.getElementById('event-publish-form').addEventListener('submit', async (e) => {
   e.preventDefault();
