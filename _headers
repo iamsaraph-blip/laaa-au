@@ -3,7 +3,11 @@
 # 静态内容页（首页、关于、新闻等）不受影响，仍可正常缓存。
 /admin.html
   Cache-Control: no-store
+/admin
+  Cache-Control: no-store
 /email.html
+  Cache-Control: no-store
+/email
   Cache-Control: no-store
 /site.js
   Cache-Control: no-store
