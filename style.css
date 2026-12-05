@@ -111,3 +111,13 @@ footer a.active { color:#fff; font-weight:700; }
   section { padding:44px 0; }
   .card { padding:20px; }
 }
+
+/* 微信同步来的文章正文（已在服务端清洗过的 HTML） */
+.article-body { line-height: 1.9; color: var(--ink); overflow-wrap: break-word; }
+.article-body p { margin: 0 0 12px; }
+.article-body h1, .article-body h2, .article-body h3, .article-body h4 { margin: 20px 0 10px; line-height: 1.5; }
+.article-body img { max-width: 100%; height: auto; display: block; margin: 12px auto; border-radius: 12px; }
+.article-body ul, .article-body ol { margin: 0 0 12px 20px; }
+.article-body li { margin-bottom: 6px; }
+.article-body blockquote { margin: 12px 0; padding: 10px 16px; border-left: 3px solid var(--line); color: var(--muted); }
+.article-body a { color: var(--link, #2563eb); }

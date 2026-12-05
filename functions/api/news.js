@@ -12,7 +12,7 @@ export async function onRequestGet(context) {
   const { env } = context;
   try {
     const { results } = await env.DB.prepare(
-      `SELECT id, title, summary, body, published_at, created_by
+      `SELECT id, title, summary, body, body_html, wechat_url, published_at, created_by
        FROM news
        WHERE status = 'published'
        ORDER BY published_at DESC, id DESC

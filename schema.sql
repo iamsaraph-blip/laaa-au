@@ -70,13 +70,26 @@ CREATE TABLE IF NOT EXISTS news (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,                   -- 标题
   summary TEXT,                          -- 摘要
-  body TEXT,                             -- 正文（纯文本或 Markdown，展示时按纯文本处理）
+  body TEXT,                             -- 正文（纯文本或 Markdown，展示时按纯文本处理；
+                                          -- 微信同步来的正文是已清洗的 HTML，body_html=1 时按 HTML 渲染）
+  body_html INTEGER NOT NULL DEFAULT 0,  -- 1 = body 是已清洗的 HTML（微信同步），0 = 纯文本（手工发布）
   status TEXT NOT NULL DEFAULT 'draft'
     CHECK (status IN ('draft', 'published')),
   -- 只有 published 才出现在网站上
   published_at TEXT,                     -- 发布时间（UTC，ISO 8601）
-  created_by TEXT,                       -- 发布人（理事姓名或管理员账号）
+  created_by TEXT,                       -- 发布人（理事姓名或管理员账号；微信同步时为文章作者）
+  wechat_article_id TEXT,                -- 微信文章去重键：freepublish 的 article_id + 下标
+  wechat_url TEXT,                       -- 微信原文链接（mp.weixin.qq.com/s/...）
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 微信同步状态（键值表：access_token、token_expires_at、上次同步时间/结果）
+-- access_token 由固定 IP 服务器上的刷新脚本写入（见 /api/admin/wechat-token），
+-- 有效期 2 小时；同步接口从这里读 token，不直接调微信拿 token。
+CREATE TABLE IF NOT EXISTS wechat_sync_state (
+  key TEXT PRIMARY KEY,
+  value TEXT,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -151,6 +164,8 @@ CREATE INDEX IF NOT EXISTS idx_sends_sent_at
   ON email_sends(sent_at);
 CREATE INDEX IF NOT EXISTS idx_members_unsubscribe_token
   ON members(unsubscribe_token);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_news_wechat_article
+  ON news(wechat_article_id);
 
 -- ============================================================
 -- D1 免费额度（Cloudflare Workers Free，2026 年核对）
@@ -162,6 +177,20 @@ CREATE INDEX IF NOT EXISTS idx_members_unsubscribe_token
 -- 校友会几百到几千人、一天几百次访问，这个额度远远够用。
 -- 若将来超出，升级 Workers Paid（每月 5 美元起）即可，不用换库。
 -- ============================================================
+
+-- ============================================================
+-- 微信同步迁移（2026-12-05）
+-- 已有数据库在 D1 Console 里单独跑一次；新库不用跑（上面建表已包含）。
+-- ============================================================
+-- ALTER TABLE news ADD COLUMN body_html INTEGER NOT NULL DEFAULT 0;
+-- ALTER TABLE news ADD COLUMN wechat_article_id TEXT;
+-- ALTER TABLE news ADD COLUMN wechat_url TEXT;
+-- CREATE TABLE IF NOT EXISTS wechat_sync_state (
+--   key TEXT PRIMARY KEY,
+--   value TEXT,
+--   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+-- );
+-- CREATE UNIQUE INDEX IF NOT EXISTS idx_news_wechat_article ON news(wechat_article_id);
 
 -- ============================================================
 -- 已有数据库迁移（2026-12-05，群发邮件功能）

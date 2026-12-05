@@ -216,3 +216,57 @@
 - 只发给已审核通过、且在入会时勾选“同意接收校友会邮件”的会员；退订过的（email_opt_in=0）自动排除。
 - 每封邮件底部都有发件人说明（兰州大学澳大利亚校友会 laaa.au）和退订链接，收件人点链接后立即退订，不用再联系理事。
 - 不要买名单、不要给没入会的人群发；群发内容只发校友会自己的活动和新闻，不要发商业广告。
+
+## 十五、微信公众号同步到新闻栏（单向：微信 → 网站）
+
+公众号上发文章后，网站新闻栏自动出现同一篇文章，不用在网站上再发一遍。同步只拉取、不推送：网站上手工发布的新闻不会发到公众号。
+
+### 前提条件（缺一不可）
+
+1. **公众号已认证（企业主体号）。** 微信从 2025 年 7 月起收回了个人主体账号和未认证企业号的发布接口权限，只有已认证的企业号能调 `freepublish/batchget`。服务号本身是企业主体，还要确认做过微信认证（后台“设置与开发 → 公众号设置”里看认证信息）。
+2. **有一台固定 IP 的服务器跑 token 刷新脚本。** 微信拿 access_token 的接口会查服务器 IP 白名单，Cloudflare 出口 IP 是轮换的、加不进白名单，所以拿 token 这一步不能在 Cloudflare 上做。拿 token 之后调发布列表接口不查 IP，同步本身在 Cloudflare 上跑。
+   - 固定 IP 的机器可以是家里的 NAS/小主机（Docker 里跑个 Node 容器 + cron），或一台固定 IP 的 VPS。家里宽带 IP 偶尔会变，变了之后 token 会拿不到（报 61004），要去公众号后台把新 IP 加进白名单。
+3. **平时发文章走草稿箱“发布”。** `freepublish/batchget` 只列出走草稿箱“发布”的文章；走“群发”推送出去的文章，官方接口可能列不出来，这是微信平台的限制。
+
+### 架构
+
+```
+固定 IP 服务器（NAS/VPS），每 60 分钟跑一次
+  scripts/wechat-token-refresh.mjs
+    → POST https://api.weixin.qq.com/cgi-bin/stable_token 拿 access_token（有效期 2 小时）
+    → POST https://laaa.au/api/admin/wechat-token 把 token 存进 D1（wechat_sync_state 表）
+Cloudflare Pages Functions
+  POST /api/admin/sync-wechat（管理区“立即同步”按钮，或以后接定时触发）
+    → 读 D1 里的 token
+    → POST https://api.weixin.qq.com/cgi-bin/freepublish/batchget 拉已发布列表
+    → 新文章清洗 HTML 后写入 news 表（status='published'，wechat_article_id 去重）
+    → 网站新闻栏自动显示
+  GET /api/admin/wechat-status（管理区看 token 是否有效、上次同步时间）
+```
+
+- 去重：`news.wechat_article_id`（微信 article_id + 下标）有唯一索引，同一篇文章不会重复同步；已删除的文章跳过。
+- 正文：微信正文是 HTML，同步时先过白名单清洗（只留段落、标题、列表、加粗、链接、图片等安全标签，去掉脚本、样式、事件处理），`body_html=1` 存进 news 表，前端按 HTML 渲染；手工发布的新闻仍是纯文本。
+- 图片：文章里的图片目前直接引用微信 CDN（mmbiz.qpic.cn）的链接，大多数情况能正常显示；如果以后发现图片打不开，再做下载到 R2 替换链接那一步。
+- 多图文：一篇发布里有多篇文章时，每篇各同步成一条新闻。
+
+### 设置步骤（只需做一次）
+
+1. **公众号后台拿 AppID / AppSecret：** 公众号管理员登录 mp.weixin.qq.com → 设置与开发 → 基本配置，复制 AppID 和 AppSecret（AppSecret 只有管理员扫码才能查看/重置，运营者看不到）。
+   - AppSecret 是密码级密钥：只放服务器环境变量里，不要写进代码、不要进 git、不要发到群里。
+2. **加 IP 白名单：** 同一页“IP 白名单”里加上跑 token 刷新脚本那台机器的公网 IP（家里的宽带 IP 或 VPS 的 IP）。
+3. **跑 D1 迁移：** 在 D1 Console 里执行 `schema.sql` 文末“微信同步迁移”注释里的语句（给 news 加 `body_html` / `wechat_article_id` / `wechat_url` 三列，建 `wechat_sync_state` 表和唯一索引）。新库直接跑整文件即可。
+4. **部署 token 刷新脚本：** 把 `scripts/wechat-token-refresh.mjs` 放到固定 IP 的机器上，设好四个环境变量 `WECHAT_APPID`、`WECHAT_APPSECRET`、`ADMIN_TOKEN`、`SITE_URL=https://laaa.au`，用 cron 每 60 分钟跑一次。先手动跑一次，看日志输出“access_token 已刷新并保存”。
+5. **验证：** 打开 <https://laaa.au/admin.html>，填 ADMIN_TOKEN，点“查看同步状态”，应显示 token 有效；点“预览可同步文章”，应列出公众号已发布的文章；确认无误点“立即同步”，再打开 <https://laaa.au/news.html> 看文章是否出现。
+
+### 理事使用流程
+
+- 平时不用管：token 脚本每小时自动刷新，理事在管理区点“立即同步”就能把新文章拉下来；也可以每次发完文章顺手点一次同步。
+- 首次同步前建议先点“预览可同步文章”，确认列出的都是想同步的文章（注意：群发推送的文章可能不在列表里）。
+- 同步过来的文章和手工发布的新闻一样显示在新闻栏，标题下方有“在微信公众号阅读原文”链接。
+
+### 出问题先看哪里
+
+- 管理区显示“access_token 未配置或已过期”：token 刷新脚本没跑，或跑的机器 IP 变了没加白名单。先去那台机器上看脚本日志，再去公众号后台确认 IP 白名单。
+- 同步返回微信接口错误 48001：公众号没有发布接口权限，一般是没认证或认证过期。
+- 同步返回 61004：调 token 的机器 IP 不在白名单（这个错只会出现在刷新脚本那边，不会出现在网站同步接口）。
+- 预览列表是空的：可能文章都是走“群发”推送的，接口列不出来；改走草稿箱“发布”后再试。

@@ -13,11 +13,14 @@ const fmtDay = (s) => {
 };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const showMsg = (el, ok, text) => { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); };
-/* One news card. summaryOnly=true renders title/date/summary only (home page). */
+/* One news card. summaryOnly=true renders title/date/summary only (home page).
+   body_html=1 means body is server-sanitized HTML from a WeChat sync
+   (see functions/api/admin/sync-wechat.js); otherwise body is plain text. */
 const newsCard = (n, summaryOnly) => '<article class="card"><h3>' + esc(n.title) + '</h3>'
   + '<p class="meta">' + fmtDay(n.published_at) + (n.created_by ? ' · ' + esc(n.created_by) : '') + '</p>'
   + (n.summary ? '<p>' + esc(n.summary) + '</p>' : '')
-  + (!summaryOnly && n.body ? '<p>' + esc(n.body) + '</p>' : '') + '</article>';
+  + (!summaryOnly && n.body ? (n.body_html ? '<div class="article-body">' + n.body + '</div>' : '<p>' + esc(n.body) + '</p>') : '')
+  + (!summaryOnly && n.wechat_url ? '<p><a href="' + esc(n.wechat_url) + '" target="_blank" rel="noopener noreferrer">在微信公众号阅读原文 →</a></p>' : '') + '</article>';
 const eventCard = (e) => {
   const total = (e.registered_count || 0) + (e.guest_count || 0);
   return '<article class="card"><h3>' + esc(e.title) + '</h3>'

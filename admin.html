@@ -47,6 +47,16 @@
       </div>
 
       <div class="card">
+        <h3>微信公众号同步</h3>
+        <p>把公众号上已发布的文章同步到网站新闻栏（单向：微信 → 网站）。同步前需要在固定 IP 的服务器上跑 token 刷新脚本（scripts/wechat-token-refresh.mjs），每 60 分钟刷新一次 access_token；Cloudflare 出口 IP 不固定，不能直接拿 token。详见 README §15。</p>
+        <p style="margin-top:14px"><button class="btn secondary" type="button" id="wechat-status">查看同步状态</button>
+        <button class="btn secondary" type="button" id="wechat-dryrun">预览可同步文章</button>
+        <button class="btn secondary" type="button" id="wechat-sync">立即同步</button></p>
+        <div class="msg" id="wechat-msg" role="status"></div>
+        <div id="wechat-detail" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
         <h3>发布新闻</h3>
         <form id="news-form">
           <label for="news-title">标题 <span>*</span></label><input id="news-title" required maxlength="200">
@@ -134,6 +144,42 @@ document.getElementById('event-publish-form').addEventListener('submit', async (
     if (d.ok) e.target.reset();
   } catch { showMsg(msg, false, '发布失败，请稍后再试'); }
 });
+
+// 微信公众号同步：状态 / 预览 / 立即同步
+const wechatHeaders = () => ({ 'X-Admin-Token': document.getElementById('admin-token').value.trim() });
+document.getElementById('wechat-status').addEventListener('click', async () => {
+  const msg = document.getElementById('wechat-msg');
+  const detail = document.getElementById('wechat-detail');
+  try {
+    const r = await fetch('/api/admin/wechat-status', { headers: wechatHeaders() });
+    const d = await r.json();
+    if (!d.ok) { showMsg(msg, false, d.error || '加载失败'); return; }
+    showMsg(msg, true, '已同步微信文章 ' + d.wechat_news_count + ' 篇'
+      + (d.last_sync_at ? ' · 上次同步 ' + fmtDate(d.last_sync_at) : ' · 还没同步过'));
+    detail.innerHTML = '<p class="meta">access_token：' + (d.token_valid ? '有效' + (d.token_expires_at ? '，到 ' + fmtDate(d.token_expires_at) + ' 过期' : '') : (d.has_token ? '已过期' : '未配置'))
+      + (d.last_sync_error ? '<br>上次同步报错：' + esc(d.last_sync_error) : '') + '</p>';
+  } catch { showMsg(msg, false, '加载失败，请稍后再试'); }
+});
+async function wechatSync(dryRun) {
+  const msg = document.getElementById('wechat-msg');
+  const detail = document.getElementById('wechat-detail');
+  showMsg(msg, true, dryRun ? '正在拉取公众号文章列表…' : '正在同步…');
+  try {
+    const r = await fetch('/api/admin/sync-wechat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': document.getElementById('admin-token').value.trim() }, body: JSON.stringify({ dry_run: dryRun }) });
+    const d = await r.json();
+    if (!d.ok) { showMsg(msg, false, d.error || '同步失败'); detail.innerHTML = ''; return; }
+    showMsg(msg, true, d.message + '（公众号共 ' + (d.total_count || 0) + ' 篇，本次检查 ' + d.checked + ' 篇）');
+    if (dryRun && d.articles) {
+      detail.innerHTML = d.articles.length === 0 ? '<div class="empty"><strong>没有可同步的新文章</strong>公众号的文章都已经同步过了。</div>'
+        : d.articles.map((a) => '<div class="card"><b>' + esc(a.title) + '</b> <span class="meta">' + fmtDay(a.published_at) + (a.author ? ' · ' + esc(a.author) : '') + '</span></div>').join('');
+    } else if (!dryRun) {
+      detail.innerHTML = '';
+      document.getElementById('wechat-status').click();
+    }
+  } catch { showMsg(msg, false, '同步失败，请稍后再试'); }
+}
+document.getElementById('wechat-dryrun').addEventListener('click', () => wechatSync(true));
+document.getElementById('wechat-sync').addEventListener('click', () => wechatSync(false));
 </script>
 </body>
 </html>
