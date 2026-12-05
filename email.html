@@ -30,7 +30,7 @@
       <h2>群发邮件</h2>
       <p class="sub">只发给已审核通过、且同意接收邮件的会员；每人单独一封，不会看到别人的邮箱</p>
 
-      <div class="card admin">
+      <div class="card admin" id="email-admin-bar">
         <div class="row">
           <div><label for="admin-token">管理员密钥</label><input id="admin-token" type="password" autocomplete="off" placeholder="理事共用的 ADMIN_TOKEN"></div>
           <div><label for="admin-name">你的姓名（发送留痕用）</label><input id="admin-name" autocomplete="off" placeholder="例如理事姓名"></div>
@@ -38,6 +38,7 @@
         <p class="hint">在管理区登录过的话，密钥和姓名会自动填好，不用再输；没登录过也可以在这里直接填密钥。</p>
         <p class="more"><a href="admin.html">← 回理事管理区</a></p>
       </div>
+      <p id="email-logged-in" class="hint" style="display:none">已登录：<b id="email-login-name"></b> · <a href="admin.html">去管理区退出或切换账号 →</a></p>
 
       <div class="card">
         <h3>1. 选择收件人</h3>
@@ -108,12 +109,16 @@
 </footer>
 
 <script>
-// 在管理区登录过的话，自动把存好的密钥和姓名填进来，不用再输
+// 在管理区登录过的话，自动把存好的密钥和姓名填进来，不用再输；
+// 登录状态下把密钥输入栏藏起来，只显示已登录的姓名
 (function restoreLogin() {
   const s = readAdminSession();
   if (!s) return;
   document.getElementById('admin-token').value = s.token;
   document.getElementById('admin-name').value = s.name;
+  document.getElementById('email-admin-bar').style.display = 'none';
+  document.getElementById('email-login-name').textContent = s.name || '';
+  document.getElementById('email-logged-in').style.display = '';
 })();
 
 const adminHeaders = () => ({ 'Content-Type': 'application/json', 'X-Admin-Token': document.getElementById('admin-token').value.trim() });

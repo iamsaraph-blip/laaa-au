@@ -1,0 +1,9 @@
+# 管理区页面不缓存：admin.html、email.html 和 site.js 经常改，
+# 浏览器缓存旧版会导致登录按钮没反应、报错信息对不上。
+# 静态内容页（首页、关于、新闻等）不受影响，仍可正常缓存。
+/admin.html
+  Cache-Control: no-store
+/email.html
+  Cache-Control: no-store
+/site.js
+  Cache-Control: no-store

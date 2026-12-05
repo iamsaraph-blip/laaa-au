@@ -53,7 +53,9 @@
       </div>
 
       <div class="card">
-        <h3>创建 / 重置理事账号</h3>
+        <h3>理事账号管理</h3>
+        <p><button class="btn secondary" type="button" id="toggle-create-user">创建 / 重置理事账号</button></p>
+        <div id="create-user-wrap" style="display:none">
         <p>给理事建登录账号（用户名 + 密码），或给忘了密码的账号重置密码。需要管理员密钥，只在建账号这一步用一次，平时登录不用再输密钥。</p>
         <form id="create-user-form">
           <label for="cu-token">管理员密钥 *</label><input id="cu-token" type="password" autocomplete="off" placeholder="理事共用的 ADMIN_TOKEN">
@@ -65,6 +67,7 @@
           <p style="margin-top:14px"><button class="btn secondary" type="submit">保存账号</button></p>
           <div class="msg" id="cu-msg" role="status"></div>
         </form>
+        </div>
       </div>
 
       <div id="admin-tools" style="display:none">
@@ -228,6 +231,10 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
   document.getElementById('load-pending').click();
 });
 document.getElementById('logout-btn').addEventListener('click', applyLogout);
+document.getElementById('toggle-create-user').addEventListener('click', () => {
+  const wrap = document.getElementById('create-user-wrap');
+  wrap.style.display = wrap.style.display === 'none' ? '' : 'none';
+});
 document.getElementById('create-user-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = document.getElementById('cu-msg');
