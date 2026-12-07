@@ -12,7 +12,7 @@
 CREATE TABLE IF NOT EXISTS members (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,                    -- 姓名
-  graduation_year INTEGER NOT NULL,      -- 毕业年份，例如 2005
+  graduation_year INTEGER NOT NULL,      -- 入学年份，例如 2005
   faculty TEXT NOT NULL,                 -- 院系，例如 管理学院 / 文学院
   city TEXT NOT NULL,                    -- 所在城市，例如 Melbourne / Sydney
   wechat TEXT,                           -- 微信号（仅理事可见，不公开）
@@ -20,8 +20,8 @@ CREATE TABLE IF NOT EXISTS members (
   visibility TEXT NOT NULL DEFAULT 'name_year'
     CHECK (visibility IN ('name_year', 'name_faculty_city', 'private')),
   -- 公开范围：
-  --   name_year          = 仅公开姓名 + 毕业年份
-  --   name_faculty_city  = 公开姓名 + 院系 + 城市 + 毕业年份
+  --   name_year          = 仅公开姓名 + 入学年份
+  --   name_faculty_city  = 公开姓名 + 院系 + 城市 + 入学年份
   --   private            = 不公开，仅理事可见
   status TEXT NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending', 'approved', 'rejected')),

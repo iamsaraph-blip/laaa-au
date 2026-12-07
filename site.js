@@ -75,9 +75,64 @@ const newsCard = (n, summaryOnly) => '<article class="card" id="news-' + n.id + 
   + (!summaryOnly && n.body ? (n.body_html ? '<div class="article-body">' + n.body + '</div>' : '<p>' + esc(n.body) + '</p>') : '')
   + (!summaryOnly && n.wechat_url ? '<p><a href="' + esc(n.wechat_url) + '" target="_blank" rel="noopener noreferrer">在微信公众号阅读原文 →</a></p>' : '')
   + (summaryOnly ? '<p class="more"><a href="news.html#news-' + n.id + '">阅读全文 →</a></p>' : '') + '</article>';
-const memberRow = (m) => '<div class="member"><b>' + esc(m.name) + '</b> <span class="meta">' + esc(m.graduation_year) + ' 届毕业</span><br>'
+const memberRow = (m) => '<div class="member"><b>' + esc(m.name) + '</b> <span class="meta">' + esc(m.graduation_year) + ' 级</span><br>'
   + (m.faculty ? '<span class="tag">' + esc(m.faculty) + '</span>' : '')
   + (m.city ? '<span class="tag">' + esc(m.city) + '</span>' : '') + '</div>';
+
+/* 校友名字备注：正文里出现已注册校友的名字时，在后面补“（年份-院系）”。
+   只用公开名录（/api/directory）的数据：只有公开了院系的会员（name_faculty_city）
+   才有院系可注；只公开姓名+年份的会员不注；不公开的会员不出现。
+   名录页本身已显示年份院系，不重复标注；每名字每页只注第一次。
+   新闻正文是 JS 加载的，1.2 秒后再扫一遍。 */
+var alumSeen = {};
+function annotateAlumni(map, scope) {
+  var names = Object.keys(map);
+  if (!names.length) return;
+  var walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+    acceptNode: function (node) {
+      var p = node.parentElement;
+      if (!p) return NodeFilter.FILTER_REJECT;
+      var tag = p.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT' || tag === 'OPTION') return NodeFilter.FILTER_REJECT;
+      if (p.closest('#admin, .admin, #email-admin-bar, .photo-grid, .lightbox')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  var nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(function (origNode) {
+    var node = origNode;
+    names.forEach(function (name) {
+      if (alumSeen[name]) return;
+      var text = node.nodeValue;
+      var idx = text.indexOf(name);
+      if (idx === -1) return;
+      var after = text.slice(idx + name.length);
+      if (after.charAt(0) === '（' || after.charAt(0) === '(') { alumSeen[name] = true; return; }
+      alumSeen[name] = true;
+      var rest = node.splitText(idx + name.length);
+      var span = document.createElement('span');
+      span.className = 'alum-note';
+      span.textContent = '（' + map[name] + '）';
+      node.parentNode.insertBefore(span, rest);
+      node = rest;
+    });
+  });
+}
+document.addEventListener('DOMContentLoaded', function () {
+  if (document.querySelector('#directory-list')) return;
+  var scope = document.querySelector('main');
+  if (!scope) return;
+  fetch('/api/directory').then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.ok || !d.members || !d.members.length) return;
+    var map = {};
+    d.members.forEach(function (m) {
+      if (m.name && m.graduation_year && m.faculty) map[m.name] = m.graduation_year + '-' + m.faculty;
+    });
+    annotateAlumni(map, scope);
+    setTimeout(function () { annotateAlumni(map, scope); }, 1200);
+  }).catch(function () { /* 取不到名录时不标注 */ });
+});
 
 /* 关于页照片墙：点小图看大图（灯箱），点空白处 / × / Esc 关闭，← → 切换。 */
 document.addEventListener('DOMContentLoaded', function () {

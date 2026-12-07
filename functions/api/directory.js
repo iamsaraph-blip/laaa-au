@@ -1,7 +1,7 @@
 // GET /api/directory — 公开会员名录
 // 只返回同时满足以下两条的会员：
 //   status = 'approved'（理事已通过） 且 visibility != 'private'（本人同意公开）
-// 微信、邮箱绝不返回。name_year 只返回姓名 + 毕业年份；
+// 微信、邮箱绝不返回。name_year 只返回姓名 + 入学年份；
 // name_faculty_city 再多返回院系 + 城市。
 // 没有符合条件的会员时返回空数组，前端显示空状态。
 

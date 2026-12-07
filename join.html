@@ -31,7 +31,7 @@
         <form id="join-form">
           <label for="join-name">姓名 <span>*</span></label>
           <input id="join-name" required maxlength="50" autocomplete="name">
-          <label for="join-year">毕业年份 <span>*</span></label>
+          <label for="join-year">入学年份 <span>*</span></label>
           <input id="join-year" type="number" min="1949" max="2030" required placeholder="例如 2005">
           <label for="join-faculty">院系 <span>*</span></label>
           <input id="join-faculty" required maxlength="100" placeholder="例如 管理学院">
@@ -50,8 +50,8 @@
           <p class="hint">邮箱仅理事可见，用于审核联系，不会公开在名录中。</p>
           <label>在会员名录中公开哪些信息 <span>*</span></label>
           <div class="radio-row">
-            <label><input type="radio" name="visibility" value="name_year" checked> 仅姓名 + 毕业年份</label>
-            <label><input type="radio" name="visibility" value="name_faculty_city"> 姓名 + 院系 + 城市 + 毕业年份</label>
+            <label><input type="radio" name="visibility" value="name_year" checked> 仅姓名 + 入学年份</label>
+            <label><input type="radio" name="visibility" value="name_faculty_city"> 姓名 + 院系 + 城市 + 入学年份</label>
             <label><input type="radio" name="visibility" value="private"> 不公开（仅理事可见）</label>
           </div>
           <label for="join-note">备注</label>

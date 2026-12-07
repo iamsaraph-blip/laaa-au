@@ -42,7 +42,7 @@ export async function onRequestPost(context) {
   if (!Number.isInteger(id) || id <= 0) return json({ ok: false, error: '缺少会员编号' }, 400);
   if (!name || name.length > 50) return json({ ok: false, error: '请填写姓名' }, 400);
   if (!Number.isInteger(graduation_year) || graduation_year < 1949 || graduation_year > 2030) {
-    return json({ ok: false, error: '请填写有效的毕业年份（1949–2030）' }, 400);
+    return json({ ok: false, error: '请填写有效的入学年份（1949–2030）' }, 400);
   }
   if (!faculty || faculty.length > 100) return json({ ok: false, error: '请填写院系' }, 400);
   if (!city || city.length > 100) return json({ ok: false, error: '请填写所在城市' }, 400);

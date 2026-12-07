@@ -127,7 +127,7 @@
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px">
           <div style="flex:1;min-width:120px"><label for="member-q-name">姓名</label><input id="member-q-name" autocomplete="off" placeholder="例如 张璐"></div>
           <div style="flex:1;min-width:120px"><label for="member-q-city">城市</label><select id="member-q-city"><option value="">全部城市</option><option>Melbourne</option><option>Sydney</option><option>Brisbane</option><option>Adelaide</option><option>Perth</option><option>Canberra</option><option>Hobart</option><option>Darwin</option><option>其他</option></select></div>
-          <div style="flex:1;min-width:110px"><label for="member-q-year">毕业年份</label><input id="member-q-year" type="number" min="1950" max="2100" placeholder="例如 2005"></div>
+          <div style="flex:1;min-width:110px"><label for="member-q-year">入学年份</label><input id="member-q-year" type="number" min="1950" max="2100" placeholder="例如 2005"></div>
           <div style="flex:1;min-width:140px"><label for="member-q-faculty">院系 / 专业</label><input id="member-q-faculty" autocomplete="off" placeholder="例如 管理学院"></div>
         </div>
         <p style="margin-top:14px">
@@ -469,14 +469,14 @@ async function loadMembers(filter) {
       wrap.style.display = '';
       wrap.innerHTML = '<div class="row" style="display:flex;gap:12px;flex-wrap:wrap">'
         + '<div style="flex:1;min-width:140px"><label>姓名 *</label><input data-f="name" value="' + esc(m.name) + '"></div>'
-        + '<div style="flex:1;min-width:100px"><label>毕业年份 *</label><input data-f="graduation_year" type="number" value="' + esc(m.graduation_year) + '"></div>'
+        + '<div style="flex:1;min-width:100px"><label>入学年份 *</label><input data-f="graduation_year" type="number" value="' + esc(m.graduation_year) + '"></div>'
         + '<div style="flex:1;min-width:140px"><label>院系 *</label><input data-f="faculty" value="' + esc(m.faculty) + '"></div>'
         + '<div style="flex:1;min-width:140px"><label>城市 *</label><input data-f="city" value="' + esc(m.city) + '"></div></div>'
         + '<label>微信</label><input data-f="wechat" value="' + esc(m.wechat || '') + '">'
         + '<label>邮箱 *</label><input data-f="email" value="' + esc(m.email) + '">'
         + '<label>公开范围</label><select data-f="visibility">'
-        + '<option value="name_year"' + (m.visibility === 'name_year' ? ' selected' : '') + '>仅姓名 + 毕业年份</option>'
-        + '<option value="name_faculty_city"' + (m.visibility === 'name_faculty_city' ? ' selected' : '') + '>姓名 + 院系 + 城市 + 毕业年份</option>'
+        + '<option value="name_year"' + (m.visibility === 'name_year' ? ' selected' : '') + '>仅姓名 + 入学年份</option>'
+        + '<option value="name_faculty_city"' + (m.visibility === 'name_faculty_city' ? ' selected' : '') + '>姓名 + 院系 + 城市 + 入学年份</option>'
         + '<option value="private"' + (m.visibility === 'private' ? ' selected' : '') + '>不公开</option></select>'
         + '<label>状态</label><select data-f="status">'
         + '<option value="pending"' + (m.status === 'pending' ? ' selected' : '') + '>待审核</option>'

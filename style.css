@@ -199,6 +199,8 @@ html[data-theme="c"] footer { background:linear-gradient(180deg,#3a2113,#2a170e)
 
 /* 新闻正文图注居中（正文里 class="cap" 的段落）；卡片标题链接与锚点滚动 */
 .article-body p.cap { text-align:center; color:var(--muted); font-size:14px; }
+/* 校友名字备注：已注册校友名字后补的“（年份-院系）”，灰色小字 */
+.alum-note { color:var(--muted); font-size:.85em; }
 .card h3 a { color:inherit; text-decoration:none; }
 .card h3 a:hover { text-decoration:underline; }
 #news-list .card { scroll-margin-top:84px; }

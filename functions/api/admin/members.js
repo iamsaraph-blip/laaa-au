@@ -5,7 +5,7 @@
 // 筛选参数（可多条件组合，全部是“并且”关系）：
 //   ?status=pending|approved|rejected 按审核状态筛选；不传则全部。
 //   ?name= 姓名模糊匹配（包含即可）；?city= 城市精确匹配（下拉选择）；
-//   ?faculty= 院系/专业模糊匹配；?grad_year=2025 毕业年份精确匹配（4 位数字）。
+//   ?faculty= 院系/专业模糊匹配；?grad_year=2025 入学年份精确匹配（4 位数字）。
 // 需要请求头 X-Admin-Token。
 
 function json(data, status = 200) {
