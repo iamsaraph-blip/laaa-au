@@ -48,19 +48,14 @@
           <label for="join-email">邮箱 <span>*</span></label>
           <input id="join-email" type="email" required autocomplete="email">
           <p class="hint">邮箱仅理事可见，用于审核联系，不会公开在名录中。</p>
-          <label>在会员名录中公开哪些信息 <span>*</span></label>
-          <div class="radio-row">
-            <label><input type="radio" name="visibility" value="name_year" checked> 仅姓名 + 入学年份</label>
-            <label><input type="radio" name="visibility" value="name_faculty_city"> 姓名 + 院系 + 城市 + 入学年份</label>
-            <label><input type="radio" name="visibility" value="private"> 不公开（仅理事可见）</label>
-          </div>
+          <p class="hint">审核通过后，姓名、入学年份、院系和所在城市会公开在会员名录中；微信与邮箱仅理事可见。</p>
           <label for="join-note">备注</label>
           <textarea id="join-note" maxlength="500" placeholder="选填：想对理事会说的话，例如目前职业、希望参与的活动"></textarea>
           <label class="check-row"><input type="checkbox" id="join-email-optin" checked> <span>同意接收校友会邮件（活动通知、新闻等），可随时退订。</span></label>
-          <label class="check-row"><input type="checkbox" id="join-consent" required> <span>我确认以上信息属实，并同意校友会按我选择的公开范围处理我的信息，微信与邮箱不公开。 <span style="color:#991b1b">*</span></span></label>
+          <label class="check-row"><input type="checkbox" id="join-consent" required> <span>我确认以上信息属实，并同意校友会在会员名录中公开我的姓名、入学年份、院系和所在城市，微信与邮箱不公开。 <span style="color:#991b1b">*</span></span></label>
           <p style="margin-top:16px"><button class="btn secondary" type="submit">提交入会申请</button></p>
           <div class="msg" id="join-msg" role="status"></div>
-          <p class="hint">提交后状态为“待审核”，理事审核通过后，如你选择公开，才会出现在下方会员名录中。</p>
+          <p class="hint">提交后状态为“待审核”，理事审核通过后，会出现在下方会员名录中。</p>
         </form>
       </div>
     </div>
@@ -86,7 +81,6 @@ document.getElementById('join-form').addEventListener('submit', async (e) => {
     city: document.getElementById('join-city').value,
     wechat: document.getElementById('join-wechat').value.trim(),
     email: document.getElementById('join-email').value.trim(),
-    visibility: (document.querySelector('input[name="visibility"]:checked') || {}).value || 'name_year',
     email_opt_in: document.getElementById('join-email-optin').checked ? 1 : 0,
     note: document.getElementById('join-note').value.trim(),
   };

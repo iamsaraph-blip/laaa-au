@@ -1,7 +1,7 @@
 // POST /api/apply — 入会申请提交（校友自助注册）
 // Body (JSON): { name, graduation_year, faculty, city, wechat?, email, visibility, note?, email_opt_in? }
 // email_opt_in: 1 同意接收校友会群发邮件（默认 1）/ 0 不同意；同时生成 unsubscribe_token。
-// visibility: 'name_year' | 'name_faculty_city' | 'private'
+// visibility: 固定为 'name_faculty_city'（公开范围选择已取消，校友会需要知道年份和院系）
 // 成功后写入 members，status = 'pending'，等待理事审核；不直接公开。
 // 不收费，不做支付。
 
@@ -33,9 +33,8 @@ export async function onRequestPost(context) {
     : [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
   const note = String(body.note || '').trim();
   const graduation_year = Number(body.graduation_year);
-  const visibility = ['name_year', 'name_faculty_city', 'private'].includes(body.visibility)
-    ? body.visibility
-    : 'name_year';
+  // 公开范围选择已取消：新注册一律公开姓名 + 入学年份 + 院系 + 城市
+  const visibility = 'name_faculty_city';
 
   if (!name || name.length > 50) return json({ ok: false, error: '请填写姓名' }, 400);
   if (!Number.isInteger(graduation_year) || graduation_year < 1949 || graduation_year > 2030) {
@@ -53,7 +52,7 @@ export async function onRequestPost(context) {
     ).bind(name, graduation_year, faculty, city, wechat || null, email, visibility, note || null, email_opt_in, unsubscribe_token).run();
 
     if (!result.success) return json({ ok: false, error: '提交失败，请稍后再试' }, 500);
-    return json({ ok: true, message: '申请已提交，等待理事审核。审核通过后，如你选择公开，才会出现在会员名录中。' });
+    return json({ ok: true, message: '申请已提交，等待理事审核。审核通过后，会出现在会员名录中。' });
   } catch (e) {
     // 兼容还没跑迁移的老库（没有 email_opt_in 列）：去掉新列再试一次。
     // 已跑迁移的库不会走到这里。
@@ -64,7 +63,7 @@ export async function onRequestPost(context) {
            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`
         ).bind(name, graduation_year, faculty, city, wechat || null, email, visibility, note || null).run();
         if (!retry.success) return json({ ok: false, error: '提交失败，请稍后再试' }, 500);
-        return json({ ok: true, message: '申请已提交，等待理事审核。审核通过后，如你选择公开，才会出现在会员名录中。' });
+        return json({ ok: true, message: '申请已提交，等待理事审核。审核通过后，会出现在会员名录中。' });
       } catch {
         return json({ ok: false, error: '提交失败，请稍后再试' }, 500);
       }
