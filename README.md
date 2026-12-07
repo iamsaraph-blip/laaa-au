@@ -336,3 +336,27 @@ Cloudflare Pages Functions
 - 登录报“用户名或密码不正确”：检查用户名是不是小写（登录时会自动转小写），密码有没有输错；连续输错 5 次会锁 15 分钟。
 - 建账号报“管理员密钥不正确”：建账号那一步要填的密钥是 Cloudflare 里设的 ADMIN_TOKEN，不是登录密码。
 - 登录报“未配置 ADMIN_TOKEN”：Dashboard 里 ADMIN_TOKEN 没设好，先按 §5 检查。
+
+## 十九、待审核入会提醒（新申请即时邮件 + 每天一次）
+
+有人提交入会申请后，理事会收到提醒邮件，才知道要去审核。分两部分：
+
+1. **即时提醒：** 申请提交成功后，`functions/api/apply.js` 立刻用 Resend 给管理员发一封邮件（收件人默认 `luzh.au@gmail.com`，可在 Pages 里设 Secret `ADMIN_NOTIFY_EMAIL` 改收件人），写明申请人的姓名、入学年份、院系、城市、微信、邮箱、备注，并附管理区链接。提醒邮件只尽力发：没配 `RESEND_API_KEY` 或发送失败，都不影响申请本身（申请已入库，管理区照常能看到）。
+2. **每天一次：** 只要还有没处理的申请，每天早上发一封汇总提醒，列出全部待审核申请人。`functions/api/cron/pending-reminder.js`（POST，需 `X-Admin-Token`）查 `members` 里 `status='pending'` 的申请：没有就不发邮件；有就发一封。每天的定时调用由 GitHub Actions 跑（`.github/workflows/pending-reminder.yml`，每天 22:00 UTC，即第二天早上 09:00 AEDT 夏令时 / 08:00 AEST 冬令时）。
+
+### 设置步骤（只需做一次）
+
+1. **Resend（两部分共用）：** 按 §14 把 Resend 配好——注册、验证 `laaa.au`、建 API Key、在 Pages Settings 里设 Secret `RESEND_API_KEY`、Redeploy。没配好之前提醒邮件发不出去（申请本身不受影响）。
+2. **GitHub Secret（每天一次那部分用）：** 打开 GitHub 仓库 `iamsaraph-blip/laaa-au` → Settings → Secrets and variables → Actions → New repository secret，Name 填 `ADMIN_TOKEN`，Value 填 Cloudflare 里同一个管理员密钥（存在 Dashlane 里），保存。定时任务用它调提醒接口；值存在 GitHub Secrets 里，不会出现在日志里。
+
+### 测试
+
+- **即时提醒：** 提交一次真实的入会申请，管理员邮箱应立刻收到“新的入会申请”；管理区通过或拒绝掉这条测试申请即可。
+- **每天一次：** GitHub 仓库 → Actions → “待审核入会提醒” → Run workflow 手动触发一次；没有待审核申请时会返回“没有待审核的入会申请，不发邮件”，有则发一封汇总提醒。也可以在 Actions 的运行记录里看到每次的返回。
+
+### 出问题先看哪里
+
+- 定时任务在 Actions 里失败、返回 401：GitHub Secret `ADMIN_TOKEN` 没设或值不对，重新设一次（值要和 Cloudflare 里的一致）。
+- 返回“未配置 RESEND_API_KEY”：Pages 里 `RESEND_API_KEY` 没设好或没 Redeploy，按 §14 检查。
+- 即时提醒没收到：先看管理区里有没有这条申请（有 = 申请成功了，只是邮件没发）；再看 §14 的 Resend 设置；提醒邮件的发送记录记在 `email_sends` 表里（`campaign_id` 为空的那行），能看到是成功还是失败。
+- 注意：Resend 发件函数在 `apply.js`、`cron/pending-reminder.js`、`admin/send-email.js` 里各有一份，改发件逻辑时三处要同步改。
