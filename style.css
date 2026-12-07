@@ -2,7 +2,8 @@
 :root {
   --navy:#16365c; --navy2:#0b2242; --navy-deep:#081a33;
   --accent:#0ea5e9; --accent2:#2563eb; --cyan:#22d3ee;
-  --gold:#c8a24a; /* 仅 hero 标题下 44px 细线一处使用 */
+  --gold:#c8a24a; /* A 典藏主题的鎏金点缀；C 主题下由朱砂代替 */
+  --serif:"Noto Serif SC","Songti SC","STSong",serif; /* 标题衬线：A/C 两主题共用 */
   --ink:#16233a; --muted:#64748b; --line:#e3e9f2; --bg:#f5f8fd; --card:#fff;
   --green:#166534; --green-bg:#f0fdf4; --red:#991b1b;
   --shadow:0 1px 2px rgba(16,35,58,.05), 0 10px 30px rgba(16,35,58,.06);
@@ -138,3 +139,42 @@ footer a.active { color:#fff; font-weight:700; }
 .lightbox .lb-close { top:18px; right:20px; }
 .lightbox .lb-prev { left:16px; top:50%; transform:translateY(-50%); }
 .lightbox .lb-next { right:16px; top:50%; transform:translateY(-50%); }
+
+/* 双主题：A 兰大典藏（默认）/ C 黄河华章（html[data-theme="c"]）。
+   切换按钮由 site.js 注入导航栏，偏好存 localStorage，默认 A。 */
+h1, h2, h3, .brand { font-family:var(--serif); }
+h2::after { background:linear-gradient(90deg,var(--gold),var(--accent)); }
+.theme-toggle { margin-left:8px; padding:7px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.1); color:#fff; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; font-family:inherit; transition:background .15s ease; }
+.theme-toggle:hover { background:rgba(255,255,255,.22); }
+html[data-theme="c"] {
+  --navy:#4a2c1a; --navy2:#3a2113; --navy-deep:#2a170e;
+  --accent:#c0392b; --accent2:#96281b; --cyan:#d4694f;
+  --gold:#b03a2e;
+  --ink:#3a2a1e; --muted:#8a7a68; --line:#e9dcc6; --bg:#f8f2e6; --card:#fffdf6;
+  --shadow:0 1px 2px rgba(90,50,20,.06), 0 10px 30px rgba(90,50,20,.08);
+}
+html[data-theme="c"] body { background:linear-gradient(180deg,#faf4e8,#f3ead6); }
+html[data-theme="c"] ::selection { background:rgba(192,57,43,.25); }
+html[data-theme="c"] header { background:rgba(58,32,18,.85); border-bottom:1px solid rgba(220,180,140,.25); box-shadow:0 8px 30px rgba(58,32,18,.2); }
+html[data-theme="c"] .brand small { color:#e8c9a8; }
+html[data-theme="c"] nav a { color:#fdf3e3; }
+html[data-theme="c"] nav a.active { background:rgba(192,57,43,.28); box-shadow:inset 0 0 0 1px rgba(192,57,43,.55); }
+html[data-theme="c"] .hero {
+  background:
+    radial-gradient(640px 260px at 85% -10%, rgba(212,105,79,.32), transparent 60%),
+    radial-gradient(520px 280px at 6% 115%, rgba(150,40,27,.42), transparent 62%),
+    linear-gradient(135deg,#7a2a1e 0%, #9c3a28 48%, #6e2418 100%); }
+html[data-theme="c"] .hero::before {
+  background-image:linear-gradient(rgba(255,220,180,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,220,180,.12) 1px, transparent 1px); }
+html[data-theme="c"] .hero .en { color:#f0d9b5; }
+html[data-theme="c"] .btn { box-shadow:0 6px 18px rgba(192,57,43,.35); }
+html[data-theme="c"] .btn:hover { box-shadow:0 10px 26px rgba(192,57,43,.42); }
+html[data-theme="c"] .btn.secondary { background:linear-gradient(135deg,#5b2d20,#3a2113); box-shadow:0 6px 18px rgba(58,33,19,.35); }
+html[data-theme="c"] section:nth-of-type(even) { background:#fdf8ec; }
+html[data-theme="c"] .card { border-color:#e9dcc6; }
+html[data-theme="c"] article.card:hover, html[data-theme="c"] .grid .card:hover { border-color:#e0c9a8; box-shadow:0 2px 4px rgba(90,50,20,.06), 0 16px 36px rgba(90,50,20,.12); }
+html[data-theme="c"] .empty { border-color:#ddc9a8; background:linear-gradient(180deg,#fffdf6,#faf3e2); }
+html[data-theme="c"] .tag { background:#fbeee8; color:#96281b; border-color:#f3d2c2; }
+html[data-theme="c"] input, html[data-theme="c"] select, html[data-theme="c"] textarea { border-color:#e0d2b8; }
+html[data-theme="c"] input:focus, html[data-theme="c"] select:focus, html[data-theme="c"] textarea:focus { box-shadow:0 0 0 4px rgba(192,57,43,.15); }
+html[data-theme="c"] footer { background:linear-gradient(180deg,#3a2113,#2a170e); border-top:1px solid rgba(220,180,140,.2); }

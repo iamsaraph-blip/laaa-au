@@ -1,4 +1,30 @@
 /* laaa.au shared helpers — loaded by every page (plain script in <head>). */
+
+/* 双主题：A 兰大典藏（默认）/ C 黄河华章。偏好存 localStorage。
+   这段在 <head> 里先跑，页面画出来之前就把主题定好，不闪。 */
+try {
+  if (window.localStorage.getItem('laaa_theme') === 'c') document.documentElement.setAttribute('data-theme', 'c');
+} catch (e) { /* 隐私模式写不进时忽略 */ }
+document.addEventListener('DOMContentLoaded', function () {
+  var bar = document.querySelector('.topbar');
+  if (!bar || document.querySelector('.theme-toggle')) return;
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'theme-toggle';
+  var setLabel = function () {
+    btn.textContent = document.documentElement.getAttribute('data-theme') === 'c' ? '风格：兰大典藏' : '风格：黄河华章';
+  };
+  btn.addEventListener('click', function () {
+    var next = document.documentElement.getAttribute('data-theme') === 'c' ? 'a' : 'c';
+    if (next === 'c') document.documentElement.setAttribute('data-theme', 'c');
+    else document.documentElement.removeAttribute('data-theme');
+    try { window.localStorage.setItem('laaa_theme', next); } catch (e) { /* 忽略 */ }
+    setLabel();
+  });
+  setLabel();
+  bar.appendChild(btn);
+});
+
 const fmtDate = (s) => {
   if (!s) return '';
   try {
