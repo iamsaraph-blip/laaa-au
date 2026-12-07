@@ -11,6 +11,7 @@
 | 文件 | 作用 |
 |---|---|
 | `index.html` + `about.html` + `org.html` + `news.html` + `highlights.html` + `join.html` + `directory.html` + `contact.html` + `admin.html` | 网站前端（分页面）：首页、关于、组织架构、新闻、校友华彩、入会申请、会员名录、联系我们、理事管理区。各页面引用相对路径的 `style.css` / `site.js`，部署时整个文件夹一起上传 |
+| `images/founding-group.jpg` + `founding-flag.jpg` + `founding-speech.jpg` + `founding-outdoor.jpg` | 关于页成立仪式照片（4 张，2025-08-15 悉尼成立仪式）：大合影、授旗仪式、致辞现场、仪式后合影。户外合影底部的华为水印条已裁掉，致辞竖图已裁掉上方空墙和下方座椅；单张均在 500KB 以内。图片是二进制文件，不能走 push-files 快照推送，用网页上传进仓库（2026-12-07，提交 e03addd）。 |
 | `email.html` | 理事群发邮件页：选收件人、写主题正文、预览、发测试邮件、正式群发 |
 | `unsubscribe.html` | 退订页：收件人点邮件底部的退订链接后打开，确认退订 |
 | `functions/api/admin/send-email.js` | 群发邮件后端：调 Resend API 逐封发送，记发送记录，管每天/每月额度 |
