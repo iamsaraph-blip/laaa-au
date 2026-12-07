@@ -10,7 +10,7 @@
 
 | 文件 | 作用 |
 |---|---|
-| `index.html` + `about.html` + `news.html` + `join.html` + `directory.html` + `contact.html` + `admin.html` | 网站前端（分页面）：首页、关于、新闻、入会申请、会员名录、联系我们、理事管理区。各页面引用相对路径的 `style.css` / `site.js`，部署时整个文件夹一起上传 |
+| `index.html` + `about.html` + `org.html` + `news.html` + `highlights.html` + `join.html` + `directory.html` + `contact.html` + `admin.html` | 网站前端（分页面）：首页、关于、组织架构、新闻、校友华彩、入会申请、会员名录、联系我们、理事管理区。各页面引用相对路径的 `style.css` / `site.js`，部署时整个文件夹一起上传 |
 | `email.html` | 理事群发邮件页：选收件人、写主题正文、预览、发测试邮件、正式群发 |
 | `unsubscribe.html` | 退订页：收件人点邮件底部的退订链接后打开，确认退订 |
 | `functions/api/admin/send-email.js` | 群发邮件后端：调 Resend API 逐封发送，记发送记录，管每天/每月额度 |
@@ -94,7 +94,7 @@
 
 ## 七、验证上线（按顺序测一遍）
 
-1. 打开 <https://laaa.au>，首页、关于、新闻、入会、名录、联系都能打开，手机上也能正常看。
+1. 打开 <https://laaa.au>，首页、关于、组织架构、新闻、校友华彩、入会、名录、联系都能打开，手机上也能正常看。
 2. 新闻、名录一开始都是空状态（“暂无新闻 / 暂无公开会员”），这是正常的，说明没有假数据。
 3. 在入会申请表里用你自己的信息提交一次（毕业年份、院系、城市、邮箱都要填），应提示“申请已提交，等待理事审核”。
 4. 打开 <https://laaa.au/admin.html> 理事管理区，输入 ADMIN_TOKEN 和你的姓名，点“查看待审核申请”，应能看到你刚提交的申请，点“通过”。
