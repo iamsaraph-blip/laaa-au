@@ -51,3 +51,38 @@ const newsCard = (n, summaryOnly) => '<article class="card"><h3>' + esc(n.title)
 const memberRow = (m) => '<div class="member"><b>' + esc(m.name) + '</b> <span class="meta">' + esc(m.graduation_year) + ' 届毕业</span><br>'
   + (m.faculty ? '<span class="tag">' + esc(m.faculty) + '</span>' : '')
   + (m.city ? '<span class="tag">' + esc(m.city) + '</span>' : '') + '</div>';
+
+/* 关于页照片墙：点小图看大图（灯箱），点空白处 / × / Esc 关闭，← → 切换。 */
+document.addEventListener('DOMContentLoaded', function () {
+  var imgs = document.querySelectorAll('.photo-grid img');
+  if (!imgs.length) return;
+  var box = document.createElement('div');
+  box.className = 'lightbox';
+  box.innerHTML = '<button class="lb-close" aria-label="关闭">×</button><button class="lb-prev" aria-label="上一张">‹</button><img alt=""><button class="lb-next" aria-label="下一张">›</button><p class="lb-cap"></p>';
+  document.body.appendChild(box);
+  var lbImg = box.querySelector('img');
+  var lbCap = box.querySelector('.lb-cap');
+  var idx = 0;
+  var show = function (i) {
+    idx = (i + imgs.length) % imgs.length;
+    lbImg.src = imgs[idx].src;
+    lbImg.alt = imgs[idx].alt || '';
+    var fig = imgs[idx].closest('figure');
+    var cap = fig ? fig.querySelector('figcaption') : null;
+    lbCap.textContent = cap ? cap.textContent : '';
+    box.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  };
+  var close = function () { box.classList.remove('open'); document.body.style.overflow = ''; };
+  imgs.forEach(function (im, i) { im.addEventListener('click', function () { show(i); }); });
+  box.querySelector('.lb-close').addEventListener('click', close);
+  box.querySelector('.lb-prev').addEventListener('click', function (e) { e.stopPropagation(); show(idx - 1); });
+  box.querySelector('.lb-next').addEventListener('click', function (e) { e.stopPropagation(); show(idx + 1); });
+  box.addEventListener('click', function (e) { if (e.target === box || e.target === lbImg) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (!box.classList.contains('open')) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowLeft') show(idx - 1);
+    if (e.key === 'ArrowRight') show(idx + 1);
+  });
+});
