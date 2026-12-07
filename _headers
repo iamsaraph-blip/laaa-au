@@ -1,6 +1,9 @@
 # 管理区页面不缓存：admin.html、email.html 和 site.js 经常改，
 # 浏览器缓存旧版会导致登录按钮没反应、报错信息对不上。
-# 静态内容页（首页、关于、新闻等）不受影响，仍可正常缓存。
+# style.css 也经常改（照片墙、灯箱样式都在里面），同样不缓存：
+# 2026-12-07 发现浏览器用着 4 小时前的旧 style.css（max-age=14400），
+# 新的 site.js 灯箱代码跑了、旧样式没跟上，照片还是大图堆叠、
+# 灯箱没遮罩还关不掉；改成 no-store 后不再出现。
 /admin.html
   Cache-Control: no-store
 /admin
@@ -10,4 +13,6 @@
 /email
   Cache-Control: no-store
 /site.js
+  Cache-Control: no-store
+/style.css
   Cache-Control: no-store
