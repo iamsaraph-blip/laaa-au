@@ -139,6 +139,8 @@ footer a.active { color:#fff; font-weight:700; }
 /* 首页 hero 两栏：左文右图（方案 A）；卡片金色序号；最新动态条 */
 .hero-inner { display:grid; grid-template-columns:1.05fr .95fr; gap:48px; align-items:center; }
 .hero-photo { margin:0; background:#fffdf6; border:1px solid #d8c08a; border-radius:6px; padding:10px; box-shadow:0 12px 32px rgba(90,60,20,.12); }
+.hero-photo a { display:block; color:inherit; text-decoration:none; }
+.hero-photo a:hover figcaption { color:var(--navy); text-decoration:underline; }
 .hero-photo img { width:100%; display:block; border-radius:3px; }
 .hero-photo figcaption { text-align:center; font-size:13px; color:#8a7a5f; padding:10px 4px 4px; }
 .num { font-family:var(--serif); color:var(--gold); font-size:20px; font-weight:700; }
