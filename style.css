@@ -146,7 +146,8 @@ footer a.active { color:#fff; font-weight:700; }
 .news-bar { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:baseline; background:linear-gradient(90deg,#f7ecd4,#fbf6e8); border:1px solid #e8d9ae; border-radius:12px; padding:14px 18px; margin-bottom:20px; font-size:15px; }
 .news-bar strong { color:var(--navy); }
 .news-bar .date { color:var(--gold); font-weight:700; }
-@media (max-width:640px) { .hero-inner { grid-template-columns:1fr; gap:28px; } }
+.grid.cols4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@media (max-width:640px) { .hero-inner { grid-template-columns:1fr; gap:28px; } .grid.cols4 { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
 /* 双主题：A 兰大典藏（默认）/ C 黄河华章（html[data-theme="c"]）。
    切换按钮由 site.js 注入导航栏，偏好存 localStorage，默认 A。 */
