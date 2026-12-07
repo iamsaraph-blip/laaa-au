@@ -69,11 +69,12 @@ const clearAdminSession = () => {
 /* One news card. summaryOnly=true renders title/date/summary only (home page).
    body_html=1 means body is server-sanitized HTML from a WeChat sync
    (see functions/api/admin/sync-wechat.js); otherwise body is plain text. */
-const newsCard = (n, summaryOnly) => '<article class="card"><h3>' + esc(n.title) + '</h3>'
+const newsCard = (n, summaryOnly) => '<article class="card" id="news-' + n.id + '"><h3>' + (summaryOnly ? '<a href="news.html#news-' + n.id + '">' + esc(n.title) + '</a>' : esc(n.title)) + '</h3>'
   + '<p class="meta">' + fmtDay(n.published_at) + (n.created_by ? ' · ' + esc(n.created_by) : '') + '</p>'
   + (n.summary ? '<p>' + esc(n.summary) + '</p>' : '')
   + (!summaryOnly && n.body ? (n.body_html ? '<div class="article-body">' + n.body + '</div>' : '<p>' + esc(n.body) + '</p>') : '')
-  + (!summaryOnly && n.wechat_url ? '<p><a href="' + esc(n.wechat_url) + '" target="_blank" rel="noopener noreferrer">在微信公众号阅读原文 →</a></p>' : '') + '</article>';
+  + (!summaryOnly && n.wechat_url ? '<p><a href="' + esc(n.wechat_url) + '" target="_blank" rel="noopener noreferrer">在微信公众号阅读原文 →</a></p>' : '')
+  + (summaryOnly ? '<p class="more"><a href="news.html#news-' + n.id + '">阅读全文 →</a></p>' : '') + '</article>';
 const memberRow = (m) => '<div class="member"><b>' + esc(m.name) + '</b> <span class="meta">' + esc(m.graduation_year) + ' 届毕业</span><br>'
   + (m.faculty ? '<span class="tag">' + esc(m.faculty) + '</span>' : '')
   + (m.city ? '<span class="tag">' + esc(m.city) + '</span>' : '') + '</div>';

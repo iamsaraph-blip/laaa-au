@@ -196,3 +196,9 @@ html[data-theme="c"] .tag { background:#fbeee8; color:#96281b; border-color:#f3d
 html[data-theme="c"] input, html[data-theme="c"] select, html[data-theme="c"] textarea { border-color:#e0d2b8; }
 html[data-theme="c"] input:focus, html[data-theme="c"] select:focus, html[data-theme="c"] textarea:focus { box-shadow:0 0 0 4px rgba(192,57,43,.15); }
 html[data-theme="c"] footer { background:linear-gradient(180deg,#3a2113,#2a170e); border-top:1px solid rgba(220,180,140,.2); }
+
+/* 新闻正文图注居中（正文里 class="cap" 的段落）；卡片标题链接与锚点滚动 */
+.article-body p.cap { text-align:center; color:var(--muted); font-size:14px; }
+.card h3 a { color:inherit; text-decoration:none; }
+.card h3 a:hover { text-decoration:underline; }
+#news-list .card { scroll-margin-top:84px; }

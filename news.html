@@ -50,7 +50,13 @@ async function loadNews() {
     box.innerHTML = d.news.map((n) => newsCard(n, false)).join('');
   } catch { /* 离线打开时保持空状态 */ }
 }
-loadNews();
+loadNews().then(() => {
+  /* 从首页点新闻卡片跳过来时（#news-4），列表是 JS 渲染的，渲染完再滚到那篇 */
+  if (/^#news-\d+$/.test(location.hash)) {
+    var el = document.querySelector(location.hash);
+    if (el) el.scrollIntoView();
+  }
+});
 </script>
 </body>
 </html>
