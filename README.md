@@ -361,11 +361,12 @@ Cloudflare Pages Functions
 - 即时提醒没收到：先看管理区里有没有这条申请（有 = 申请成功了，只是邮件没发）；再看 §14 的 Resend 设置；提醒邮件的发送记录记在 `email_sends` 表里（`campaign_id` 为空的那行），能看到是成功还是失败。
 - 注意：Resend 发件函数在 `apply.js`、`cron/pending-reminder.js`、`admin/send-email.js`、`admin/review-member.js` 里各有一份，改发件逻辑时四处要同步改。
 
-## 二十、会员邮件（注册确认 + 审核通过欢迎）
+## 二十、会员邮件（注册确认 + 审核通过欢迎 + 拒绝通知）
 
-申请人自己会收到两封邮件，发件人都是 `info@laaa.au`，样式与网站一致（藏青页眉 + 鎏金线）：
+申请人自己会收到三封邮件，发件人都是 `info@laaa.au`，样式与网站一致（藏青页眉 + 鎏金线）：
 
 1. **注册确认：** 提交入会申请成功后，`functions/api/apply.js` 立刻给申请人邮箱发一封“已收到您的入会申请”，列出他填的姓名、入学年份、院系、城市，说明审核通过后会公布在名录、结果会邮件通知。
-2. **审核通过欢迎：** 理事在管理区点“通过”时，`functions/api/admin/review-member.js` 自动给会员发一封“欢迎加入”，说明名录已公布并附名录/新闻/校友华彩链接。点“拒绝”不发邮件。欢迎邮件发没发成功会写在管理区的返回消息里（“已通过，欢迎邮件已发给会员”或注明失败原因）。
+2. **审核通过欢迎：** 理事在管理区点“通过”时，`functions/api/admin/review-member.js` 自动给会员发一封“欢迎加入”，说明名录已公布并附名录/新闻/校友华彩链接。
+3. **拒绝通知：** 理事点“拒绝”时，自动给申请人发一封“关于您的入会申请”，说明这次未能通过、欢迎补充信息后重新申请。欢迎/拒绝邮件发没发成功会写在管理区的返回消息里。
 
-两封都是只尽力发：没配 `RESEND_API_KEY` 或发送失败都不影响申请和审核本身。发送记录记在 `email_sends` 表（`campaign_id` 为空，带 `member_id`）。模板文案在两个接口文件里（`registrationEmail` / `approvalEmail`），邮件外壳 `emailShell` 两处各有一份，改样式时同步改。微信群入群方式还没加进欢迎邮件，等二维码有了再补一行。
+三封都是只尽力发：没配 `RESEND_API_KEY` 或发送失败都不影响申请和审核本身。发送记录记在 `email_sends` 表（`campaign_id` 为空，带 `member_id`）。模板文案在两个接口文件里（`registrationEmail` / `approvalEmail` / `rejectionEmail`），邮件外壳 `emailShell` 两处各有一份，改样式时同步改。微信群入群方式还没加进欢迎邮件，等二维码有了再补一行。

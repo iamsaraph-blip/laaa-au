@@ -2,7 +2,8 @@
 // Body (JSON): { member_id, action: 'approve' | 'reject', reviewed_by }
 // 需要请求头 X-Admin-Token。approve 后该会员按本人选择的公开范围
 // 出现在名录中，并自动给会员发一封欢迎邮件（只尽力发，失败会在返回消息里注明）；
-// reject 后不公开，也不发邮件。多人共同审核：谁点的，记谁的名字。
+// reject 后不公开，并自动给申请人发一封拒绝通知邮件（同样只尽力发）。
+// 多人共同审核：谁点的，记谁的名字。
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -97,6 +98,46 @@ async function sendApprovalEmail(env, m) {
   return res;
 }
 
+// 拒绝通知邮件（模板文案经 Zhang 2026-12-08 确认）。
+function rejectionEmail(m) {
+  const subject = '【兰州大学澳大利亚校友会】关于您的入会申请';
+  const text = [
+    m.name + ' 校友，您好！',
+    '',
+    '感谢您申请加入兰州大学澳大利亚校友会。理事会已审核您的申请，很抱歉，这次未能通过。',
+    '',
+    '如信息有误或不完整，欢迎补充后重新申请；有任何问题请回复本邮件，或联系 info@laaa.au。',
+    '',
+    '感谢您对校友会的关注。',
+    '',
+    '兰州大学澳大利亚校友会理事会',
+    'https://laaa.au',
+  ].join('\n');
+  const p = (s) => '<p style="margin:0 0 12px;">' + s + '</p>';
+  const html = emailShell(
+    p(escHtml(m.name) + ' 校友，您好！')
+    + p('感谢您申请加入兰州大学澳大利亚校友会。理事会已审核您的申请，很抱歉，这次未能通过。')
+    + '<p style="margin:0 0 16px;">如信息有误或不完整，欢迎补充后重新申请；有任何问题请回复本邮件，或联系 <a href="mailto:info@laaa.au" style="color:#16365c;">info@laaa.au</a>。</p>'
+    + p('感谢您对校友会的关注。')
+    + '<p style="margin:0;">兰州大学澳大利亚校友会理事会<br><a href="https://laaa.au" style="color:#16365c;">laaa.au</a></p>'
+  );
+  return { subject, html, text };
+}
+
+// 给申请人发拒绝通知邮件。只尽力发：返回 { ok, error? }，记录记进 email_sends。
+async function sendRejectionEmail(env, m) {
+  if (!env.RESEND_API_KEY) return { ok: false, error: '未配置 RESEND_API_KEY' };
+  const t = rejectionEmail(m);
+  const res = await sendViaResend(env, m.email, t.subject, t.html, t.text);
+  try {
+    await env.DB.prepare(
+      `INSERT INTO email_sends (campaign_id, member_id, email, status, resend_id, error, sent_at)
+       VALUES (NULL, ?, ?, ?, ?, ?, datetime('now'))`
+    ).bind(m.id, m.email, res.ok ? 'sent' : 'failed', res.id || null, res.ok ? null : res.error).run();
+  } catch { /* 记录写不进不影响审核结果 */ }
+  return res;
+}
+
 export async function onRequestPost(context) {
   const { env } = context;
   const err = checkAdmin(env, context.request);
@@ -133,7 +174,11 @@ export async function onRequestPost(context) {
         message: mail.ok ? '已通过，欢迎邮件已发给会员' : '已通过（欢迎邮件发送失败：' + mail.error + '）',
       });
     }
-    return json({ ok: true, message: '已拒绝' });
+    const mail = await sendRejectionEmail(env, member);
+    return json({
+      ok: true,
+      message: mail.ok ? '已拒绝，通知邮件已发给申请人' : '已拒绝（通知邮件发送失败：' + mail.error + '）',
+    });
   } catch (e) {
     return json({ ok: false, error: '审核失败，请稍后再试' }, 500);
   }
