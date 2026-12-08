@@ -1,6 +1,7 @@
 // POST /api/cron/pending-reminder — 每天一次的待审核入会提醒
 // 由 GitHub Actions 定时任务调用（.github/workflows/pending-reminder.yml，每天 22:00 UTC）。
-// 需要请求头 X-Admin-Token（与管理区接口同一个 ADMIN_TOKEN）。
+// 鉴权二选一：请求头 X-Cron-Secret（专用密钥 CRON_SECRET，GitHub Actions 用这个，
+// 权限只限于触发提醒）或 X-Admin-Token（管理员密钥，手动测试时可用）。
 // 查 members 里 status='pending' 的申请：没有 → 不发邮件；有 → 给管理员发一封，列出全部待申请人。
 // 发件用 Resend（与群发同一个 RESEND_API_KEY），收件人见 ADMIN_NOTIFY_EMAIL，默认 luzh.au@gmail.com。
 // 提醒邮件也记进 email_sends（campaign_id 为空），方便在每天 100 封的限额里看到。
@@ -13,8 +14,10 @@ headers: { 'Content-Type': 'application/json; charset=utf-8'},
 }
 
 function checkAdmin(env, request) {
+const cronSecret = (env.CRON_SECRET || '').trim();
+if (cronSecret && (request.headers.get('X-Cron-Secret') || '')=== cronSecret) return null;
 if (!env.ADMIN_TOKEN) return '未配置 ADMIN_TOKEN，请先在 Dashboard 里设置。';
-if ((request.headers.get('X-Admin-Token') || '')!== env.ADMIN_TOKEN) return '管理员密钥不正确';
+if ((request.headers.get('X-Admin-Token') || '')!== env.ADMIN_TOKEN) return '密钥不正确';
 return null;
 }
 
