@@ -1,0 +1,22 @@
+name: 待审核入会提醒
+
+# 每天早上提醒一次：有未处理的入会申请时，给管理员发一封提醒邮件。
+# 22:00 UTC = 第二天 09:00 AEDT（夏令时）/ 08:00 AEST（冬令时）。
+# 也可以在 GitHub 仓库 → Actions → 这个 workflow → Run workflow 手动触发测试。
+# 前置条件（仓库 Secrets 里要设好，见 README 第十九节）：
+#   ADMIN_TOKEN：与 Cloudflare Pages 里同一个管理员密钥。
+on:
+  schedule:
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检查待审核申请
+        run: |
+          curl -sS -f -X POST https://laaa.au/api/cron/pending-reminder \
+            -H "X-Admin-Token: ${{ secrets.ADMIN_TOKEN }}" \
+            -H 'Content-Type: application/json' \
+            -d '{}'
