@@ -139,6 +139,14 @@
         <div class="msg" id="member-msg" role="status"></div>
       </div>
 
+      <div class="card">
+        <h3>回收站</h3>
+        <p>已删除的会员和新闻都在这里。删除只是移入回收站，不会出现在网站、名录和群发名单里；可以编辑、恢复，或彻底删除（彻底删除后找不回来了）。</p>
+        <p style="margin-top:14px"><button class="btn secondary" type="button" id="load-trash">加载回收站</button></p>
+        <div id="trash-list" style="margin-top:14px"></div>
+        <div class="msg" id="trash-msg" role="status"></div>
+      </div>
+
       </div><!-- /admin-tools -->
     </div>
   </section>
@@ -396,7 +404,7 @@ async function loadNewsList() {
     }));
     box.querySelectorAll('[data-news-del]').forEach((btn) => btn.addEventListener('click', async () => {
       const n = cachedNews.find((x) => x.id === Number(btn.dataset.newsDel));
-      if (!n || !window.confirm('确定删除「' + (n.title || '') + '」吗？删了就找不回来了。')) return;
+      if (!n || !window.confirm('确定删除「' + (n.title || '') + '」吗？删除后会进回收站，可以恢复。')) return;
       try {
         const rr = await fetch('/api/admin/delete-news', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id: n.id }) });
         const dd = await rr.json();
@@ -411,6 +419,38 @@ document.getElementById('load-news-list').addEventListener('click', loadNewsList
 // 会员管理：列表 / 筛选 / 编辑 / 通过 / 拒绝 / 删除
 let cachedMembers = [];
 const statusText = { pending: '待审核', approved: '已通过', rejected: '已拒绝' };
+// 会员编辑表单（会员管理、回收站共用）：在 wrap 里展开/收起，保存成功后回调刷新
+function toggleMemberEdit(wrap, m, msg, onSaved) {
+  if (!m || !wrap) return;
+  if (wrap.style.display !== 'none') { wrap.style.display = 'none'; wrap.innerHTML = ''; return; }
+  wrap.style.display = '';
+  wrap.innerHTML = '<div class="row" style="display:flex;gap:12px;flex-wrap:wrap">'
+    + '<div style="flex:1;min-width:140px"><label>姓名 *</label><input data-f="name" value="' + esc(m.name) + '"></div>'
+    + '<div style="flex:1;min-width:100px"><label>入学年份 *</label><input data-f="graduation_year" type="number" value="' + esc(m.graduation_year) + '"></div>'
+    + '<div style="flex:1;min-width:140px"><label>院系 *</label><input data-f="faculty" value="' + esc(m.faculty) + '"></div>'
+    + '<div style="flex:1;min-width:140px"><label>城市 *</label><input data-f="city" value="' + esc(m.city) + '"></div></div>'
+    + '<label>微信</label><input data-f="wechat" value="' + esc(m.wechat || '') + '">'
+    + '<label>邮箱 *</label><input data-f="email" value="' + esc(m.email) + '">'
+    + '<label>公开范围</label><select data-f="visibility">'
+    + '<option value="name_year"' + (m.visibility === 'name_year' ? ' selected' : '') + '>仅姓名 + 入学年份</option>'
+    + '<option value="name_faculty_city"' + (m.visibility === 'name_faculty_city' ? ' selected' : '') + '>姓名 + 院系 + 城市 + 入学年份</option>'
+    + '<option value="private"' + (m.visibility === 'private' ? ' selected' : '') + '>不公开</option></select>'
+    + '<label>状态</label><select data-f="status">'
+    + '<option value="pending"' + (m.status === 'pending' ? ' selected' : '') + '>待审核</option>'
+    + '<option value="approved"' + (m.status === 'approved' ? ' selected' : '') + '>已通过</option>'
+    + '<option value="rejected"' + (m.status === 'rejected' ? ' selected' : '') + '>已拒绝</option></select>'
+    + '<label>备注</label><input data-f="note" value="' + esc(m.note || '') + '">'
+    + '<p style="margin-top:12px"><button class="small-btn approve" data-save="' + m.id + '">保存</button></p>';
+  wrap.querySelector('[data-save]').addEventListener('click', async () => {
+    const get = (f) => wrap.querySelector('[data-f="' + f + '"]').value.trim();
+    try {
+      const rr = await fetch('/api/admin/update-member', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id: m.id, name: get('name'), graduation_year: Number(get('graduation_year')), faculty: get('faculty'), city: get('city'), wechat: get('wechat'), email: get('email'), visibility: get('visibility'), status: get('status'), note: get('note') }) });
+      const dd = await rr.json();
+      showMsg(msg, dd.ok, dd.ok ? dd.message : (dd.error || '保存失败'));
+      if (dd.ok && onSaved) onSaved();
+    } catch { showMsg(msg, false, '保存失败，请稍后再试'); }
+  });
+}
 async function loadMembers(filter) {
   const box = document.getElementById('member-list');
   const msg = document.getElementById('member-msg');
@@ -453,7 +493,7 @@ async function loadMembers(filter) {
     }));
     box.querySelectorAll('[data-member-del]').forEach((btn) => btn.addEventListener('click', async () => {
       const m = cachedMembers.find((x) => x.id === Number(btn.dataset.memberDel));
-      if (!m || !window.confirm('确定删除会员「' + (m.name || '') + '」吗？删了就找不回来了。')) return;
+      if (!m || !window.confirm('确定删除会员「' + (m.name || '') + '」吗？删除后会进回收站，可以恢复。')) return;
       try {
         const rr = await fetch('/api/admin/delete-member', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id: m.id }) });
         const dd = await rr.json();
@@ -463,36 +503,8 @@ async function loadMembers(filter) {
     }));
     box.querySelectorAll('[data-member-edit]').forEach((btn) => btn.addEventListener('click', () => {
       const m = cachedMembers.find((x) => x.id === Number(btn.dataset.memberEdit));
-      const wrap = document.querySelector('#member-' + m.id + ' .member-edit');
-      if (!m || !wrap) return;
-      if (wrap.style.display !== 'none') { wrap.style.display = 'none'; wrap.innerHTML = ''; return; }
-      wrap.style.display = '';
-      wrap.innerHTML = '<div class="row" style="display:flex;gap:12px;flex-wrap:wrap">'
-        + '<div style="flex:1;min-width:140px"><label>姓名 *</label><input data-f="name" value="' + esc(m.name) + '"></div>'
-        + '<div style="flex:1;min-width:100px"><label>入学年份 *</label><input data-f="graduation_year" type="number" value="' + esc(m.graduation_year) + '"></div>'
-        + '<div style="flex:1;min-width:140px"><label>院系 *</label><input data-f="faculty" value="' + esc(m.faculty) + '"></div>'
-        + '<div style="flex:1;min-width:140px"><label>城市 *</label><input data-f="city" value="' + esc(m.city) + '"></div></div>'
-        + '<label>微信</label><input data-f="wechat" value="' + esc(m.wechat || '') + '">'
-        + '<label>邮箱 *</label><input data-f="email" value="' + esc(m.email) + '">'
-        + '<label>公开范围</label><select data-f="visibility">'
-        + '<option value="name_year"' + (m.visibility === 'name_year' ? ' selected' : '') + '>仅姓名 + 入学年份</option>'
-        + '<option value="name_faculty_city"' + (m.visibility === 'name_faculty_city' ? ' selected' : '') + '>姓名 + 院系 + 城市 + 入学年份</option>'
-        + '<option value="private"' + (m.visibility === 'private' ? ' selected' : '') + '>不公开</option></select>'
-        + '<label>状态</label><select data-f="status">'
-        + '<option value="pending"' + (m.status === 'pending' ? ' selected' : '') + '>待审核</option>'
-        + '<option value="approved"' + (m.status === 'approved' ? ' selected' : '') + '>已通过</option>'
-        + '<option value="rejected"' + (m.status === 'rejected' ? ' selected' : '') + '>已拒绝</option></select>'
-        + '<label>备注</label><input data-f="note" value="' + esc(m.note || '') + '">'
-        + '<p style="margin-top:12px"><button class="small-btn approve" data-save="' + m.id + '">保存</button></p>';
-      wrap.querySelector('[data-save]').addEventListener('click', async () => {
-        const get = (f) => wrap.querySelector('[data-f="' + f + '"]').value.trim();
-        try {
-          const rr = await fetch('/api/admin/update-member', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id: m.id, name: get('name'), graduation_year: Number(get('graduation_year')), faculty: get('faculty'), city: get('city'), wechat: get('wechat'), email: get('email'), visibility: get('visibility'), status: get('status'), note: get('note') }) });
-          const dd = await rr.json();
-          showMsg(msg, dd.ok, dd.ok ? dd.message : (dd.error || '保存失败'));
-          if (dd.ok) loadMembers(currentMemberFilter);
-        } catch { showMsg(msg, false, '保存失败，请稍后再试'); }
-      });
+      if (!m) return;
+      toggleMemberEdit(document.querySelector('#member-' + m.id + ' .member-edit'), m, msg, () => loadMembers(currentMemberFilter));
     }));
   } catch { showMsg(msg, false, '加载失败，请稍后再试'); }
 }
@@ -543,6 +555,76 @@ async function wechatSync(dryRun) {
 }
 document.getElementById('wechat-dryrun').addEventListener('click', () => wechatSync(true));
 document.getElementById('wechat-sync').addEventListener('click', () => wechatSync(false));
+
+// 回收站：已删除会员 / 新闻，可编辑、恢复、彻底删除
+let cachedTrash = { members: [], news: [] };
+async function loadTrash() {
+  const box = document.getElementById('trash-list');
+  const msg = document.getElementById('trash-msg');
+  try {
+    const r = await fetch('/api/admin/trash', { headers: { 'X-Admin-Token': document.getElementById('admin-token').value.trim() } });
+    const d = await r.json();
+    if (!d.ok) { showMsg(msg, false, d.error || '加载失败'); return; }
+    cachedTrash = { members: d.members || [], news: d.news || [] };
+    showMsg(msg, true, '已删除会员 ' + cachedTrash.members.length + ' 人 · 已删除新闻 ' + cachedTrash.news.length + ' 篇');
+    if (cachedTrash.members.length === 0 && cachedTrash.news.length === 0) {
+      box.innerHTML = '<div class="empty"><strong>回收站是空的</strong>删除的会员和新闻会显示在这里。</div>';
+      return;
+    }
+    let html = '';
+    if (cachedTrash.members.length) {
+      html += '<h4>已删除会员</h4>' + cachedTrash.members.map((m) => '<div class="card" id="trash-member-' + m.id + '"><b>' + esc(m.name) + '</b> '
+        + '<span class="meta">' + esc(m.graduation_year) + ' 届 · ' + esc(m.faculty) + ' · ' + esc(m.city) + ' · ' + statusText[m.status] + ' · 删除于 ' + fmtDate(m.deleted_at) + '</span>'
+        + '<p class="meta">邮箱 ' + esc(m.email) + (m.wechat ? ' · 微信 ' + esc(m.wechat) : '') + '</p>'
+        + '<p><button class="small-btn" data-trash-member-edit="' + m.id + '">编辑资料</button> '
+        + '<button class="small-btn approve" data-trash-action="restore" data-trash-type="member" data-trash-id="' + m.id + '">恢复</button> '
+        + '<button class="small-btn reject" data-trash-action="purge" data-trash-type="member" data-trash-id="' + m.id + '" data-trash-name="' + esc(m.name) + '">彻底删除</button></p>'
+        + '<div class="member-edit" style="display:none;margin-top:12px"></div></div>').join('');
+    }
+    if (cachedTrash.news.length) {
+      html += '<h4>已删除新闻</h4>' + cachedTrash.news.map((n) => '<div class="card"><b>' + esc(n.title) + '</b> '
+        + '<span class="meta">' + (n.status === 'published' ? '已发布' : '已下架') + (n.wechat_article_id ? ' · 微信同步' : '') + ' · 删除于 ' + fmtDate(n.deleted_at) + '</span>'
+        + (n.summary ? '<p class="meta">' + esc(n.summary) + '</p>' : '')
+        + '<p><button class="small-btn" data-trash-news-edit="' + n.id + '">编辑</button> '
+        + '<button class="small-btn approve" data-trash-action="restore" data-trash-type="news" data-trash-id="' + n.id + '">恢复</button> '
+        + '<button class="small-btn reject" data-trash-action="purge" data-trash-type="news" data-trash-id="' + n.id + '" data-trash-name="' + esc(n.title) + '">彻底删除</button></p></div>').join('');
+    }
+    box.innerHTML = html;
+    box.querySelectorAll('[data-trash-member-edit]').forEach((btn) => btn.addEventListener('click', () => {
+      const m = cachedTrash.members.find((x) => x.id === Number(btn.dataset.trashMemberEdit));
+      if (!m) return;
+      toggleMemberEdit(document.querySelector('#trash-member-' + m.id + ' .member-edit'), m, msg, loadTrash);
+    }));
+    box.querySelectorAll('[data-trash-news-edit]').forEach((btn) => btn.addEventListener('click', () => {
+      const n = cachedTrash.news.find((x) => x.id === Number(btn.dataset.trashNewsEdit));
+      if (!n) return;
+      document.getElementById('news-edit-id').value = n.id;
+      document.getElementById('news-form-title').textContent = '编辑新闻（回收站）';
+      document.getElementById('news-submit').textContent = '保存修改';
+      document.getElementById('news-cancel-edit').style.display = '';
+      document.getElementById('news-title').value = n.title || '';
+      document.getElementById('news-summary').value = n.summary || '';
+      if (n.body_html) setEditorHtml(n.body || '');
+      else if (quill) quill.setText(n.body || '');
+      else document.getElementById('news-body').value = n.body || '';
+      showMsg(msg, true, '已载入上方编辑表单；保存后仍在回收站，点“恢复”才回到文章列表。');
+      document.getElementById('news-form').scrollIntoView({ behavior: 'smooth' });
+    }));
+    box.querySelectorAll('[data-trash-action]').forEach((btn) => btn.addEventListener('click', async () => {
+      const action = btn.dataset.trashAction;
+      const type = btn.dataset.trashType;
+      const id = Number(btn.dataset.trashId);
+      if (action === 'purge' && !window.confirm('确定彻底删除「' + (btn.dataset.trashName || '') + '」吗？彻底删除后找不回来了。')) return;
+      try {
+        const rr = await fetch('/api/admin/trash-action', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ type, id, action }) });
+        const dd = await rr.json();
+        showMsg(msg, dd.ok, dd.ok ? dd.message : (dd.error || '操作失败'));
+        if (dd.ok) loadTrash();
+      } catch { showMsg(msg, false, '操作失败，请稍后再试'); }
+    }));
+  } catch { showMsg(msg, false, '加载失败，请稍后再试'); }
+}
+document.getElementById('load-trash').addEventListener('click', loadTrash);
 </script>
 </body>
 </html>

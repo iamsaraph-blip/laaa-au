@@ -155,14 +155,14 @@ export async function onRequestPost(context) {
 
   try {
     const member = await env.DB.prepare(
-      `SELECT id, name, graduation_year, faculty, city, email FROM members WHERE id = ? AND status = 'pending'`
+      `SELECT id, name, graduation_year, faculty, city, email FROM members WHERE id = ? AND status = 'pending' AND deleted_at IS NULL`
     ).bind(member_id).first();
     if (!member) {
       return json({ ok: false, error: '该申请不存在或已审核过' }, 404);
     }
     const result = await env.DB.prepare(
       `UPDATE members SET status = ?, reviewed_by = ?, reviewed_at = datetime('now'),
-       updated_at = datetime('now') WHERE id = ? AND status = 'pending'`
+       updated_at = datetime('now') WHERE id = ? AND status = 'pending' AND deleted_at IS NULL`
     ).bind(action, reviewed_by, member_id).run();
     if (!result.success || result.meta.changes === 0) {
       return json({ ok: false, error: '该申请不存在或已审核过' }, 404);

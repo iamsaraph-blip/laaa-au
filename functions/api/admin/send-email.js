@@ -150,7 +150,7 @@ export async function onRequestPost(context) {
   const graduation_year = Number(body.graduation_year);
   const hasYear = Number.isInteger(graduation_year) && graduation_year >= 1949 && graduation_year <= 2030;
 
-  let where = `status = 'approved' AND email_opt_in = 1`;
+  let where = `status = 'approved' AND email_opt_in = 1 AND deleted_at IS NULL`;
   const binds = [];
   if (city) { where += ` AND city = ?`; binds.push(city); }
   if (hasYear) { where += ` AND graduation_year = ?`; binds.push(graduation_year); }

@@ -370,3 +370,17 @@ Cloudflare Pages Functions
 3. **拒绝通知：** 理事点“拒绝”时，自动给申请人发一封“关于您的入会申请”，说明这次未能通过、欢迎补充信息后重新申请。欢迎/拒绝邮件发没发成功会写在管理区的返回消息里。
 
 三封都是只尽力发：没配 `RESEND_API_KEY` 或发送失败都不影响申请和审核本身。发送记录记在 `email_sends` 表（`campaign_id` 为空，带 `member_id`）。模板文案在两个接口文件里（`registrationEmail` / `approvalEmail` / `rejectionEmail`），邮件外壳 `emailShell` 两处各有一份，改样式时同步改。微信群入群方式还没加进欢迎邮件，等二维码有了再补一行。
+
+## 二十一、回收站（软删除）
+
+会员和新闻的删除都是**软删除**：只在行上打 `deleted_at` 标记，不真删。管理区底部的“回收站”卡片能查看已删除的会员和新闻，可以**编辑**（会员用同一套编辑表单；新闻载入上方编辑表单，保存后仍在回收站）、**恢复**（回到原列表，状态不变）、**彻底删除**（真删，找不回来，点之前会确认）。
+
+- 删除后立刻不出现在：公开名录、新闻栏、待审核、会员管理、文章管理、群发收件人、每日待审核提醒——所有查询都排除 `deleted_at` 非空的行。
+- 接口：`GET /api/admin/trash`（列表）、`POST /api/admin/trash-action`（`{type:'member'|'news', id, action:'restore'|'purge'}`）。删除仍走原来的 `delete-member` / `delete-news`。
+- 微信文章删进回收站时，`wechat_article_id` 记进 `wechat_deleted_ids`，同步不会拉回来；恢复时自动移除该记录；彻底删除时确保记录保留。
+- 上线前要在 D1 里跑一次迁移（`schema.sql` 文末有注释版）：
+
+```sql
+ALTER TABLE members ADD COLUMN deleted_at TEXT;
+ALTER TABLE news ADD COLUMN deleted_at TEXT;
+```

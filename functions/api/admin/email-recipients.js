@@ -29,7 +29,7 @@ export async function onRequestGet(context) {
   const year = Number(url.searchParams.get('graduation_year') || '');
   const hasYear = Number.isInteger(year) && year >= 1949 && year <= 2030;
 
-  let where = `status = 'approved' AND email_opt_in = 1`;
+  let where = `status = 'approved' AND email_opt_in = 1 AND deleted_at IS NULL`;
   const binds = [];
   if (city) { where += ` AND city = ?`; binds.push(city); }
   if (hasYear) { where += ` AND graduation_year = ?`; binds.push(year); }

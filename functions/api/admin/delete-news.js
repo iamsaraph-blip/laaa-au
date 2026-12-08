@@ -1,8 +1,9 @@
 // POST /api/admin/delete-news — 删除一篇新闻（理事用）
 // Body (JSON): { id }
-// 需要请求头 X-Admin-Token。
+// 需要请求头 X-Admin-Token。软删除：只打 deleted_at 标记，进回收站，
+// 可在回收站编辑、恢复、彻底删除。
 // 如果删的是微信同步来的文章，会把它的 wechat_article_id 记进
-// wechat_deleted_ids，下次同步时不再把它拉回来。
+// wechat_deleted_ids，下次同步时不再把它拉回来（恢复时再移除该记录）。
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -29,19 +30,22 @@ export async function onRequestPost(context) {
 
   try {
     const row = await env.DB.prepare(
-      'SELECT wechat_article_id FROM news WHERE id = ?'
+      'SELECT wechat_article_id FROM news WHERE id = ? AND deleted_at IS NULL'
     ).bind(id).first();
-    if (!row) return json({ ok: false, error: '该新闻不存在' }, 404);
+    if (!row) return json({ ok: false, error: '该新闻不存在或已删除' }, 404);
     if (row.wechat_article_id) {
       await env.DB.prepare(
         `INSERT OR IGNORE INTO wechat_deleted_ids (wechat_article_id) VALUES (?)`
       ).bind(row.wechat_article_id).run();
     }
-    const result = await env.DB.prepare('DELETE FROM news WHERE id = ?').bind(id).run();
+    const result = await env.DB.prepare(
+      `UPDATE news SET deleted_at = datetime('now'), updated_at = datetime('now')
+       WHERE id = ? AND deleted_at IS NULL`
+    ).bind(id).run();
     if (!result.success || result.meta.changes === 0) {
-      return json({ ok: false, error: '该新闻不存在' }, 404);
+      return json({ ok: false, error: '该新闻不存在或已删除' }, 404);
     }
-    return json({ ok: true, message: '已删除' });
+    return json({ ok: true, message: '已移入回收站，可在回收站恢复' });
   } catch {
     return json({ ok: false, error: '删除失败，请稍后再试' }, 500);
   }

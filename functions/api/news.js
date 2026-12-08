@@ -14,7 +14,7 @@ export async function onRequestGet(context) {
     const { results } = await env.DB.prepare(
       `SELECT id, title, summary, body, body_html, wechat_url, published_at, created_by
        FROM news
-       WHERE status = 'published'
+       WHERE status = 'published' AND deleted_at IS NULL
        ORDER BY published_at DESC, id DESC
        LIMIT 50`
     ).all();

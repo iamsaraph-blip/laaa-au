@@ -24,7 +24,7 @@ export async function onRequestGet(context) {
   try {
     const { results } = await env.DB.prepare(
       `SELECT id, name, graduation_year, faculty, city, wechat, email, visibility, note, created_at
-       FROM members WHERE status = 'pending' ORDER BY created_at ASC LIMIT 200`
+       FROM members WHERE status = 'pending' AND deleted_at IS NULL ORDER BY created_at ASC LIMIT 200`
     ).all();
     return json({ ok: true, members: results || [] });
   } catch (e) {

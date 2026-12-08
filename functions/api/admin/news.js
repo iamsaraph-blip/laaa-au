@@ -22,7 +22,7 @@ export async function onRequestGet(context) {
   try {
     const { results } = await env.DB.prepare(
       `SELECT id, title, summary, body, body_html, status, published_at, created_by, wechat_article_id, wechat_url
-       FROM news ORDER BY created_at DESC, id DESC LIMIT 200`
+       FROM news WHERE deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 200`
     ).all();
     return json({ ok: true, news: results || [] });
   } catch {

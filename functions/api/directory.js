@@ -18,7 +18,7 @@ export async function onRequestGet(context) {
     const { results } = await env.DB.prepare(
       `SELECT id, name, graduation_year, faculty, city, visibility
        FROM members
-       WHERE status = 'approved' AND visibility != 'private'
+       WHERE status = 'approved' AND visibility != 'private' AND deleted_at IS NULL
        ORDER BY graduation_year DESC, name ASC
        LIMIT 500`
     ).all();

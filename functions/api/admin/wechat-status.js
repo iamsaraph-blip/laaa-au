@@ -26,10 +26,10 @@ export async function onRequestGet(context) {
     const state = {};
     for (const r of (rows.results || [])) state[r.key] = r.value;
     const count = await env.DB.prepare(
-      'SELECT COUNT(*) AS n FROM news WHERE wechat_article_id IS NOT NULL'
+      'SELECT COUNT(*) AS n FROM news WHERE wechat_article_id IS NOT NULL AND deleted_at IS NULL'
     ).first();
     const latest = await env.DB.prepare(
-      'SELECT MAX(published_at) AS t FROM news WHERE wechat_article_id IS NOT NULL'
+      'SELECT MAX(published_at) AS t FROM news WHERE wechat_article_id IS NOT NULL AND deleted_at IS NULL'
     ).first();
     const expiresAt = state.token_expires_at || null;
     return json({

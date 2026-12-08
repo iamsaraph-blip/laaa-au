@@ -53,7 +53,7 @@ return json({ ok: false, error: '未配置 RESEND_API_KEY：请先在 Cloudflare
 let pending;
 try {
 const { results} = await env.DB.prepare(
-`SELECT id, name, graduation_year, faculty, city, created_at FROM members WHERE status = 'pending' ORDER BY created_at ASC`
+`SELECT id, name, graduation_year, faculty, city, created_at FROM members WHERE status = 'pending' AND deleted_at IS NULL ORDER BY created_at ASC`
 ).all();
 pending = results || [];
 } catch (e) {

@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS members (
   email_opt_in INTEGER NOT NULL DEFAULT 1,
   -- 是否同意接收校友会群发邮件：1 同意 / 0 已退订（退订后不再群发）
   unsubscribe_token TEXT,                -- 退订用随机 token，申请时生成；老会员首次发信时生成
+  deleted_at TEXT,                       -- 回收站：删除时间（UTC）；NULL = 未删除。删除只打标记，可恢复/彻底删除
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -51,6 +52,7 @@ CREATE TABLE IF NOT EXISTS news (
   created_by TEXT,                       -- 发布人（理事姓名或管理员账号；微信同步时为文章作者）
   wechat_article_id TEXT,                -- 微信文章去重键：freepublish 的 article_id + 下标
   wechat_url TEXT,                       -- 微信原文链接（mp.weixin.qq.com/s/...）
+  deleted_at TEXT,                       -- 回收站：删除时间（UTC）；NULL = 未删除。删除只打标记，可恢复/彻底删除
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -209,3 +211,12 @@ CREATE TABLE IF NOT EXISTS admin_users (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- ============================================================
+-- 回收站迁移（2026-12-08）
+-- 已有数据库在 D1 Console 里单独跑一次；新库不用跑（上面建表已包含）。
+-- 会员和新闻删除改为软删除：deleted_at 打标记，管理区回收站可查看、
+-- 编辑、恢复、彻底删除。所有公开/管理查询都排除 deleted_at 非空的行。
+-- ============================================================
+-- ALTER TABLE members ADD COLUMN deleted_at TEXT;
+-- ALTER TABLE news ADD COLUMN deleted_at TEXT;

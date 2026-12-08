@@ -35,7 +35,7 @@ export async function onRequestGet(context) {
     const gradYear = /^\d{4}$/.test(gradYearRaw) ? Number(gradYearRaw) : null;
     // 多条件组合检索：每个填了的条件都是 AND；模糊匹配转义 % _ \，防通配符注入
     const like = (s) => '%' + s.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
-    const conds = [];
+    const conds = ['deleted_at IS NULL'];
     const params = [];
     if (['pending', 'approved', 'rejected'].includes(status)) { conds.push('status = ?'); params.push(status); }
     if (name) { conds.push("name LIKE ? ESCAPE '\\'"); params.push(like(name)); }
