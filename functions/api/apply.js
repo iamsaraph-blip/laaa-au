@@ -65,6 +65,70 @@ async function notifyNewApplication(env, m) {
   if (!res.ok) console.log('notifyNewApplication: 提醒邮件发送失败：' + res.error);
 }
 
+// 邮件外壳：藏青页眉 + 鎏金线 + 米白底，与网站风格一致（内联样式，邮件客户端通用）。
+// 审核通过邮件在 admin/review-member.js 里有一份同样的外壳，改样式时两处同步改。
+function emailShell(bodyHtml) {
+  return '<div style="background:#faf6ee;padding:24px 12px;font-family:-apple-system,\'PingFang SC\',\'Microsoft YaHei\',sans-serif;">'
+    + '<div style="max-width:600px;margin:0 auto;background:#fffdf6;border:1px solid #e5dcc4;border-radius:10px;overflow:hidden;">'
+    + '<div style="background:#16365c;color:#faf6ee;padding:18px 24px;">'
+    + '<div style="font-family:\'Noto Serif SC\',\'Songti SC\',serif;font-size:18px;letter-spacing:1px;">兰州大学澳大利亚校友会</div>'
+    + '<div style="font-size:11px;color:#c8a24a;letter-spacing:2px;margin-top:4px;">LANZHOU UNIVERSITY ALUMNI ASSOCIATION IN AUSTRALIA</div>'
+    + '</div><div style="height:3px;background:#c8a24a;"></div>'
+    + '<div style="padding:22px 24px;color:#2b2b2b;font-size:15px;line-height:1.85;">' + bodyHtml + '</div>'
+    + '</div></div>';
+}
+
+// 注册确认邮件：申请提交成功后发给申请人本人（模板文案经 Zhang 2026-12-08 确认）。
+function registrationEmail(m) {
+  const subject = '【兰州大学澳大利亚校友会】已收到您的入会申请';
+  const text = [
+    m.name + ' 校友，您好！',
+    '',
+    '感谢您申请加入兰州大学澳大利亚校友会。我们已收到您的入会申请，信息如下：',
+    '',
+    '姓名：' + m.name,
+    '入学年份：' + m.graduation_year + ' 级',
+    '院系：' + m.faculty,
+    '所在城市：' + m.city,
+    '',
+    '理事会审核通过后，您将正式成为校友会会员，姓名、入学年份、院系和所在城市会公布在网站会员名录中。审核结果会通过本邮箱通知您，请留意查收（也请检查垃圾邮件箱）。',
+    '',
+    '校友会目前不收会费，接受捐赠，活动费用 AA。',
+    '',
+    '如信息有误或有任何问题，请回复本邮件，或联系 info@laaa.au。',
+    '',
+    '兰州大学澳大利亚校友会理事会',
+    'https://laaa.au',
+  ].join('\n');
+  const p = (s) => '<p style="margin:0 0 12px;">' + s + '</p>';
+  const html = emailShell(
+    p(escHtml(m.name) + ' 校友，您好！')
+    + p('感谢您申请加入兰州大学澳大利亚校友会。我们已收到您的入会申请，信息如下：')
+    + '<div style="background:#faf6ee;border:1px solid #e5dcc4;border-radius:8px;padding:12px 16px;margin:0 0 14px;">'
+    + '姓名：' + escHtml(m.name) + '<br>入学年份：' + escHtml(m.graduation_year) + ' 级<br>院系：' + escHtml(m.faculty) + '<br>所在城市：' + escHtml(m.city)
+    + '</div>'
+    + p('理事会审核通过后，您将正式成为校友会会员，姓名、入学年份、院系和所在城市会公布在网站会员名录中。审核结果会通过本邮箱通知您，请留意查收（也请检查垃圾邮件箱）。')
+    + p('校友会目前不收会费，接受捐赠，活动费用 AA。')
+    + '<p style="margin:0 0 16px;">如信息有误或有任何问题，请回复本邮件，或联系 <a href="mailto:info@laaa.au" style="color:#16365c;">info@laaa.au</a>。</p>'
+    + '<p style="margin:0;">兰州大学澳大利亚校友会理事会<br><a href="https://laaa.au" style="color:#16365c;">laaa.au</a></p>'
+  );
+  return { subject, html, text };
+}
+
+// 给申请人发注册确认邮件。只尽力发：失败不影响申请本身，记录记进 email_sends。
+async function sendConfirmation(env, m) {
+  if (!env.RESEND_API_KEY) { console.log('sendConfirmation: 未配置 RESEND_API_KEY，跳过确认邮件'); return; }
+  const t = registrationEmail(m);
+  const res = await sendViaResend(env, m.email, t.subject, t.html, t.text);
+  try {
+    await env.DB.prepare(
+      `INSERT INTO email_sends (campaign_id, member_id, email, status, resend_id, error, sent_at)
+       VALUES (NULL, ?, ?, ?, ?, ?, datetime('now'))`
+    ).bind(m.id || null, m.email, res.ok ? 'sent' : 'failed', res.id || null, res.ok ? null : res.error).run();
+  } catch { /* 记录写不进不影响申请 */ }
+  if (!res.ok) console.log('sendConfirmation: 确认邮件发送失败：' + res.error);
+}
+
 export async function onRequestPost(context) {
   const { env } = context;
   let body;
@@ -73,7 +137,6 @@ export async function onRequestPost(context) {
   } catch {
     return json({ ok: false, error: '请求体不是有效的 JSON' }, 400);
   }
-
   const name = String(body.name || '').trim();
   const faculty = String(body.faculty || '').trim();
   const city = String(body.city || '').trim();
@@ -105,7 +168,9 @@ export async function onRequestPost(context) {
     ).bind(name, graduation_year, faculty, city, wechat || null, email, visibility, note || null, email_opt_in, unsubscribe_token).run();
 
     if (!result.success) return json({ ok: false, error: '提交失败，请稍后再试' }, 500);
-    await notifyNewApplication(env, { id: result.meta.last_row_id, name, graduation_year, faculty, city, wechat, email, note });
+    const member = { id: result.meta.last_row_id, name, graduation_year, faculty, city, wechat, email, note };
+    await notifyNewApplication(env, member);
+    await sendConfirmation(env, member);
     return json({ ok: true, message: '申请已提交，等待理事审核。审核通过后，会出现在会员名录中。' });
   } catch (e) {
     // 兼容还没跑迁移的老库（没有 email_opt_in 列）：去掉新列再试一次。
@@ -117,7 +182,9 @@ export async function onRequestPost(context) {
            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`
         ).bind(name, graduation_year, faculty, city, wechat || null, email, visibility, note || null).run();
         if (!retry.success) return json({ ok: false, error: '提交失败，请稍后再试' }, 500);
-        await notifyNewApplication(env, { id: retry.meta.last_row_id, name, graduation_year, faculty, city, wechat, email, note });
+        const member = { id: retry.meta.last_row_id, name, graduation_year, faculty, city, wechat, email, note };
+        await notifyNewApplication(env, member);
+        await sendConfirmation(env, member);
         return json({ ok: true, message: '申请已提交，等待理事审核。审核通过后，会出现在会员名录中。' });
       } catch {
         return json({ ok: false, error: '提交失败，请稍后再试' }, 500);
