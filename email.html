@@ -163,9 +163,19 @@ document.getElementById('show-btn').addEventListener('click', () => {
   const body = document.getElementById('mail-body').value.trim();
   const box = document.getElementById('mail-show');
   if (!subject || !body) { box.innerHTML = '<div class="msg err">请先填写主题和正文再预览。</div>'; return; }
-  const paras = body.split(/\n+/).map((p) => '<p>' + esc(p) + '</p>').join('');
-  box.innerHTML = '<div class="card"><h3>' + esc(subject) + '</h3>' + paras
-    + '<hr><p class="hint">——<br>兰州大学澳大利亚校友会（laaa.au）<br>这封邮件只发给同意接收校友会邮件的会员。如果你不想再收到此类邮件，请点退订链接（正式邮件底部会显示）。</p></div>';
+  // 预览按正式邮件的模板渲染（与 send-email.js 的 emailShell 一致）
+  const paras = body.split(/\n+/).filter((p) => p.trim() !== '').map((p) => '<p style="margin:0 0 12px;">' + esc(p) + '</p>').join('');
+  box.innerHTML = '<p class="hint">主题：' + esc(subject) + '</p>'
+    + '<div style="background:#faf6ee;padding:24px 12px;font-family:-apple-system,\'PingFang SC\',\'Microsoft YaHei\',sans-serif;">'
+    + '<div style="max-width:600px;margin:0 auto;background:#fffdf6;border:1px solid #e5dcc4;border-radius:10px;overflow:hidden;">'
+    + '<div style="background:#16365c;color:#faf6ee;padding:18px 24px;">'
+    + '<div style="font-family:\'Noto Serif SC\',\'Songti SC\',serif;font-size:18px;letter-spacing:1px;">兰州大学澳大利亚校友会</div>'
+    + '<div style="font-size:11px;color:#c8a24a;letter-spacing:2px;margin-top:4px;">LANZHOU UNIVERSITY ALUMNI ASSOCIATION IN AUSTRALIA</div>'
+    + '</div><div style="height:3px;background:#c8a24a;"></div>'
+    + '<div style="padding:22px 24px;color:#2b2b2b;font-size:15px;line-height:1.85;">' + paras
+    + '<hr style="border:none;border-top:1px solid #e5dcc4;margin:18px 0 12px;">'
+    + '<p style="color:#64748b;font-size:13px;margin:0;">兰州大学澳大利亚校友会（laaa.au）<br>这封邮件只发给同意接收校友会邮件的会员。<br>如果你不想再收到此类邮件，请点此退订（正式邮件底部会显示退订链接）。</p>'
+    + '</div></div></div>';
 });
 
 document.getElementById('test-btn').addEventListener('click', async () => {

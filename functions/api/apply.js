@@ -30,7 +30,8 @@ async function sendViaResend(env, to, subject, html, text) {
   }
   let d = null;
   try { d = await r.json(); } catch { /* 非 JSON 响应 */ }
-  if (r.ok && d && d.data && d.data.id) return { ok: true, id: d.data.id };
+  // Resend 成功时返回 HTTP 200 + { id }（id 在顶层，不在 data 里）
+  if (r.ok) return { ok: true, id: (d && (d.id || (d.data && d.data.id))) || null };
   return { ok: false, error: (d && d.error && d.error.message) || (d && d.message) || ('Resend 返回 HTTP ' + r.status) };
 }
 

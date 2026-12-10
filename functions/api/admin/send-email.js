@@ -35,16 +35,32 @@ function newToken() {
   return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// 邮件外壳：与注册确认/欢迎/拒绝邮件同一套藏青+鎏金模板。
+// 注意：emailShell 在 apply.js、admin/review-member.js、admin/send-email.js
+// 各有一份，改样式时三处同步改。
+function emailShell(bodyHtml) {
+  return '<div style="background:#faf6ee;padding:24px 12px;font-family:-apple-system,\'PingFang SC\',\'Microsoft YaHei\',sans-serif;">'
+    + '<div style="max-width:600px;margin:0 auto;background:#fffdf6;border:1px solid #e5dcc4;border-radius:10px;overflow:hidden;">'
+    + '<div style="background:#16365c;color:#faf6ee;padding:18px 24px;">'
+    + '<div style="font-family:\'Noto Serif SC\',\'Songti SC\',serif;font-size:18px;letter-spacing:1px;">兰州大学澳大利亚校友会</div>'
+    + '<div style="font-size:11px;color:#c8a24a;letter-spacing:2px;margin-top:4px;">LANZHOU UNIVERSITY ALUMNI ASSOCIATION IN AUSTRALIA</div>'
+    + '</div><div style="height:3px;background:#c8a24a;"></div>'
+    + '<div style="padding:22px 24px;color:#2b2b2b;font-size:15px;line-height:1.85;">' + bodyHtml + '</div>'
+    + '</div></div>';
+}
+
+// 群发正文：理事写纯文本，发送时套进上面的模板（换行分段），底部带退订链接。
 function buildBodies(bodyText, token) {
   const paras = String(bodyText).split(/\n+/).filter((p) => p.trim() !== '');
-  const htmlParas = paras.map((p) => '<p>' + escHtml(p) + '</p>').join('\n');
-  const footerHtml = '<hr><p style="color:#64748b;font-size:13px">兰州大学澳大利亚校友会（laaa.au）<br>'
+  const htmlParas = paras.map((p) => '<p style="margin:0 0 12px;">' + escHtml(p) + '</p>').join('\n');
+  const footerHtml = '<hr style="border:none;border-top:1px solid #e5dcc4;margin:18px 0 12px;">'
+    + '<p style="color:#64748b;font-size:13px;margin:0;">兰州大学澳大利亚校友会（laaa.au）<br>'
     + '这封邮件只发给同意接收校友会邮件的会员。<br>'
-    + '如果你不想再收到此类邮件，请<a href="https://laaa.au/unsubscribe.html?token=' + encodeURIComponent(token) + '">点此退订</a>。</p>';
+    + '如果你不想再收到此类邮件，请<a href="https://laaa.au/unsubscribe.html?token=' + encodeURIComponent(token) + '" style="color:#16365c;">点此退订</a>。</p>';
   const footerText = '\n\n——\n兰州大学澳大利亚校友会（laaa.au）\n这封邮件只发给同意接收校友会邮件的会员。\n'
     + '退订：如果你不想再收到此类邮件，请访问：https://laaa.au/unsubscribe.html?token=' + token;
   return {
-    html: '<div style="font-family:sans-serif;line-height:1.7;color:#16233a">' + htmlParas + footerHtml + '</div>',
+    html: emailShell(htmlParas + footerHtml),
     text: String(bodyText).trim() + footerText,
   };
 }
@@ -66,7 +82,8 @@ async function sendViaResend(env, to, subject, html, text) {
   }
   let d = null;
   try { d = await r.json(); } catch { /* 非 JSON 响应 */ }
-  if (r.ok && d && d.data && d.data.id) return { ok: true, id: d.data.id };
+  // Resend 成功时返回 HTTP 200 + { id }（id 在顶层，不在 data 里）
+  if (r.ok) return { ok: true, id: (d && (d.id || (d.data && d.data.id))) || null };
   const errMsg = (d && d.error && d.error.message) || (d && d.message) || ('Resend 返回 HTTP ' + r.status);
   if (r.status === 401 || r.status === 403) {
     return { ok: false, fatal: true, error: 'Resend API Key 不正确或无权限（HTTP ' + r.status + '）：请检查 Cloudflare 里设的 RESEND_API_KEY。' };
@@ -131,9 +148,10 @@ export async function onRequestPost(context) {
     if (counts.sentToday >= DAILY_LIMIT) {
       return json({ ok: false, error: '今天额度已用完（每天 100 封），测试邮件也发不出，请明天再试。' }, 429);
     }
-    const testHtml = '<div style="font-family:sans-serif;line-height:1.7;color:#16233a">'
-      + bodyText.split(/\n+/).filter((p) => p.trim() !== '').map((p) => '<p>' + escHtml(p) + '</p>').join('\n')
-      + '<hr><p style="color:#64748b;font-size:13px">这是测试邮件。正式邮件底部会带退订链接。</p></div>';
+    const testHtml = emailShell(
+      bodyText.split(/\n+/).filter((p) => p.trim() !== '').map((p) => '<p style="margin:0 0 12px;">' + escHtml(p) + '</p>').join('\n')
+      + '<hr style="border:none;border-top:1px solid #e5dcc4;margin:18px 0 12px;">'
+      + '<p style="color:#64748b;font-size:13px;margin:0;">这是测试邮件。正式邮件底部会带退订链接。</p>');
     const res = await sendViaResend(env, testEmail, '[测试] ' + subject, testHtml, bodyText + '\n\n——\n这是测试邮件。正式邮件底部会带退订链接。');
     try {
       await env.DB.prepare(
