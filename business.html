@@ -53,6 +53,7 @@
             <div style="flex:1;min-width:160px"><label for="biz-contact">联系方式（公开显示）</label><input id="biz-contact" maxlength="100" placeholder="电话 / 邮箱 / 微信"></div>
             <div style="flex:1;min-width:160px"><label for="biz-website">网址</label><input id="biz-website" maxlength="300" placeholder="例如 example.com.au"></div>
           </div>
+          <label for="biz-image">企业图片（选填，可多选，最多 9 张，每张 5 MB 以内；理事审核后显示）</label><input id="biz-image" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif">
           <p style="margin-top:14px"><button class="btn secondary" type="submit">提交登记</button></p>
           <div class="msg" id="business-msg" role="status"></div>
         </form>
@@ -79,6 +80,7 @@ async function loadBusinesses() {
       + '<p class="meta">' + esc(b.member_name)
       + (b.category ? ' · ' + esc(b.category) : '')
       + (b.city ? ' · ' + esc(b.city) : '') + '</p>'
+      + ((b.image_urls && b.image_urls.length) ? '<div class="photo-grid">' + b.image_urls.map((u) => '<figure><img src="' + esc(u) + '" alt=""></figure>').join('') + '</div>' : '')
       + (b.description ? '<p>' + esc(b.description) + '</p>' : '')
       + (b.contact ? '<p class="meta">' + esc(b.contact) + '</p>' : '')
       + (b.website ? '<p class="more"><a href="' + esc(b.website) + '" target="_blank" rel="noopener noreferrer">访问网站 →</a></p>' : '')
@@ -90,20 +92,17 @@ loadBusinesses();
 document.getElementById('business-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = document.getElementById('business-msg');
+  const fd = new FormData();
+  fd.append('member_name', document.getElementById('biz-member').value.trim());
+  fd.append('business_name', document.getElementById('biz-name').value.trim());
+  fd.append('category', document.getElementById('biz-category').value.trim());
+  fd.append('city', document.getElementById('biz-city').value.trim());
+  fd.append('description', document.getElementById('biz-desc').value.trim());
+  fd.append('contact', document.getElementById('biz-contact').value.trim());
+  fd.append('website', document.getElementById('biz-website').value.trim());
+  [...document.getElementById('biz-image').files].forEach((f) => fd.append('image', f));
   try {
-    const r = await fetch('/api/submit-business', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        member_name: document.getElementById('biz-member').value.trim(),
-        business_name: document.getElementById('biz-name').value.trim(),
-        category: document.getElementById('biz-category').value.trim(),
-        city: document.getElementById('biz-city').value.trim(),
-        description: document.getElementById('biz-desc').value.trim(),
-        contact: document.getElementById('biz-contact').value.trim(),
-        website: document.getElementById('biz-website').value.trim(),
-      }),
-    });
+    const r = await fetch('/api/submit-business', { method: 'POST', body: fd });
     const d = await r.json();
     showMsg(msg, d.ok, d.ok ? d.message : (d.error || '提交失败，请稍后再试'));
     if (d.ok) e.target.reset();

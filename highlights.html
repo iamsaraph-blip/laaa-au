@@ -56,7 +56,7 @@
           </div>
           <label for="hl-title">标题 *</label><input id="hl-title" required maxlength="100">
           <label for="hl-body">正文 *</label><textarea id="hl-body" required maxlength="5000" rows="6" placeholder="写下你的故事……"></textarea>
-          <label for="hl-image">配图（选填，一张，5 MB 以内）</label><input id="hl-image" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+          <label for="hl-image">配图（选填，可多选，最多 9 张，每张 5 MB 以内）</label><input id="hl-image" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif">
           <p style="margin-top:14px"><button class="btn secondary" type="submit">提交投稿</button></p>
           <div class="msg" id="highlight-msg" role="status"></div>
         </form>
@@ -85,7 +85,7 @@ async function loadHighlights() {
       + (h.graduation_year ? ' · ' + esc(h.graduation_year) + ' 级' : '')
       + (h.faculty ? ' · ' + esc(h.faculty) : '')
       + ' · ' + fmtDay(h.created_at) + '</p>'
-      + (h.image_url ? '<p><img src="' + esc(h.image_url) + '" alt="" style="max-width:100%;border-radius:12px"></p>' : '')
+      + ((h.image_urls && h.image_urls.length) ? '<div class="photo-grid">' + h.image_urls.map((u) => '<figure><img src="' + esc(u) + '" alt=""></figure>').join('') + '</div>' : '')
       + String(h.body || '').split(/\n+/).filter((p) => p.trim()).map((p) => '<p>' + esc(p) + '</p>').join('')
       + '</div>').join('');
   } catch { /* 离线打开时保持空状态 */ }
@@ -101,8 +101,7 @@ document.getElementById('highlight-form').addEventListener('submit', async (e) =
   fd.append('faculty', document.getElementById('hl-faculty').value.trim());
   fd.append('title', document.getElementById('hl-title').value.trim());
   fd.append('body', document.getElementById('hl-body').value.trim());
-  const file = document.getElementById('hl-image').files[0];
-  if (file) fd.append('image', file);
+  [...document.getElementById('hl-image').files].forEach((f) => fd.append('image', f));
   try {
     const r = await fetch('/api/submit-highlight', { method: 'POST', body: fd });
     const d = await r.json();

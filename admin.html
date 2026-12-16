@@ -391,12 +391,13 @@ async function loadNewsList() {
     showMsg(msg, true, '共 ' + cachedNews.length + ' 篇');
     if (cachedNews.length === 0) { box.innerHTML = '<div class="empty"><strong>还没有文章</strong>发布新闻后会显示在这里。</div>'; return; }
     box.innerHTML = cachedNews.map((n) => '<div class="card"><b>' + esc(n.title) + '</b> '
-      + '<span class="meta">' + fmtDay(n.published_at || n.created_at) + ' · ' + (n.status === 'published' ? '已发布' : '已下架') + (n.wechat_article_id ? ' · 微信同步' : '') + (n.created_by ? ' · ' + esc(n.created_by) : '') + '</span>'
+      + '<span class="meta">' + fmtDay(n.published_at || n.created_at) + ' · ' + (n.status === 'published' ? '已发布' : '已下架') + (n.pinned ? ' · 置顶中' : '') + (n.wechat_article_id ? ' · 微信同步' : '') + (n.created_by ? ' · ' + esc(n.created_by) : '') + '</span>'
       + (n.summary ? '<p class="meta">' + esc(n.summary) + '</p>' : '')
       + '<p><button class="small-btn" data-news-edit="' + n.id + '">编辑</button> '
       + (n.status === 'published'
         ? '<button class="small-btn" data-news-status="' + n.id + '" data-to="draft">下架</button> '
         : '<button class="small-btn" data-news-status="' + n.id + '" data-to="published">重新上架</button> ')
+      + '<button class="small-btn" data-news-pin="' + n.id + '" data-pinned="' + (n.pinned ? 1 : 0) + '">' + (n.pinned ? '取消置顶' : '置顶') + '</button> '
       + '<button class="small-btn reject" data-news-del="' + n.id + '">删除</button></p></div>').join('');
     box.querySelectorAll('[data-news-edit]').forEach((btn) => btn.addEventListener('click', () => {
       const n = cachedNews.find((x) => x.id === Number(btn.dataset.newsEdit));
@@ -423,6 +424,14 @@ async function loadNewsList() {
         const rr = await fetch('/api/admin/update-news', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id: n.id, title: n.title, summary: n.summary || '', body: n.body || '', body_html: n.body_html ? 1 : 0, status: btn.dataset.to }) });
         const dd = await rr.json();
         showMsg(msg, dd.ok, dd.ok ? (btn.dataset.to === 'draft' ? '已下架' : '已重新上架') : (dd.error || '操作失败'));
+        if (dd.ok) loadNewsList();
+      } catch { showMsg(msg, false, '操作失败，请稍后再试'); }
+    }));
+    box.querySelectorAll('[data-news-pin]').forEach((btn) => btn.addEventListener('click', async () => {
+      try {
+        const rr = await fetch('/api/admin/pin-news', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id: Number(btn.dataset.newsPin), pinned: btn.dataset.pinned !== '1' }) });
+        const dd = await rr.json();
+        showMsg(msg, dd.ok, dd.ok ? dd.message : (dd.error || '操作失败'));
         if (dd.ok) loadNewsList();
       } catch { showMsg(msg, false, '操作失败，请稍后再试'); }
     }));
@@ -705,7 +714,7 @@ async function loadAdminHighlights() {
       + (h.graduation_year ? ' · ' + esc(h.graduation_year) + ' 级' : '')
       + (h.faculty ? ' · ' + esc(h.faculty) : '')
       + ' · ' + hlStatusText[h.status] + ' · ' + fmtDay(h.created_at) + '</span>'
-      + (h.image_url ? '<p><img src="' + esc(h.image_url) + '" alt="" style="max-width:320px;border-radius:12px"></p>' : '')
+      + ((h.image_urls && h.image_urls.length) ? '<p>' + h.image_urls.map((u) => '<img src="' + esc(u) + '" alt="" style="max-width:200px;border-radius:12px;margin:0 8px 8px 0">').join('') + '</p>' : '')
       + '<p>' + esc(String(h.body || '').slice(0, 300)) + (String(h.body || '').length > 300 ? '…' : '') + '</p>'
       + '<p>'
       + (h.status !== 'published' ? '<button class="small-btn approve" data-hl-action="publish" data-hl-id="' + h.id + '">发布</button> ' : '')
@@ -739,6 +748,7 @@ async function loadAdminBusinesses() {
       + (b.category ? ' · ' + esc(b.category) : '')
       + (b.city ? ' · ' + esc(b.city) : '')
       + ' · ' + hlStatusText[b.status] + ' · ' + fmtDay(b.created_at) + '</span>'
+      + ((b.image_urls && b.image_urls.length) ? '<p>' + b.image_urls.map((u) => '<img src="' + esc(u) + '" alt="" style="max-width:200px;border-radius:12px;margin:0 8px 8px 0">').join('') + '</p>' : '')
       + (b.description ? '<p>' + esc(b.description) + '</p>' : '')
       + (b.contact ? '<p class="meta">' + esc(b.contact) + '</p>' : '')
       + (b.website ? '<p class="meta">' + esc(b.website) + '</p>' : '')

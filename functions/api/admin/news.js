@@ -15,13 +15,21 @@ function checkAdmin(env, request) {
   return null;
 }
 
+async function ensurePinned(env) {
+  const { results } = await env.DB.prepare('PRAGMA table_info(news)').all();
+  if (!(results || []).some((c) => c.name === 'pinned')) {
+    await env.DB.prepare('ALTER TABLE news ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0').run();
+  }
+}
+
 export async function onRequestGet(context) {
   const { env } = context;
   const err = checkAdmin(env, context.request);
   if (err) return json({ ok: false, error: err }, 401);
   try {
+    await ensurePinned(env);
     const { results } = await env.DB.prepare(
-      `SELECT id, title, summary, body, body_html, status, published_at, created_by, wechat_article_id, wechat_url
+      `SELECT id, title, summary, body, body_html, status, published_at, created_by, wechat_article_id, wechat_url, pinned
        FROM news WHERE deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 200`
     ).all();
     return json({ ok: true, news: results || [] });

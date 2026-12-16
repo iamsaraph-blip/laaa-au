@@ -69,7 +69,7 @@ const clearAdminSession = () => {
 /* One news card. summaryOnly=true renders title/date/summary only (home page).
    body_html=1 means body is server-sanitized HTML from a WeChat sync
    (see functions/api/admin/sync-wechat.js); otherwise body is plain text. */
-const newsCard = (n, summaryOnly) => '<article class="card" id="news-' + n.id + '"><h3>' + (summaryOnly ? '<a href="news.html#news-' + n.id + '">' + esc(n.title) + '</a>' : esc(n.title)) + '</h3>'
+const newsCard = (n, summaryOnly) => '<article class="card" id="news-' + n.id + '"><h3>' + (n.pinned ? '<span class="tag">置顶</span> ' : '') + (summaryOnly ? '<a href="news.html#news-' + n.id + '">' + esc(n.title) + '</a>' : esc(n.title)) + '</h3>'
   + '<p class="meta">' + fmtDay(n.published_at) + (n.created_by ? ' · ' + esc(n.created_by) : '') + '</p>'
   + (n.summary ? '<p>' + esc(n.summary) + '</p>' : '')
   + (!summaryOnly && n.body ? (n.body_html ? '<div class="article-body">' + n.body + '</div>' : '<p>' + esc(n.body) + '</p>') : '')

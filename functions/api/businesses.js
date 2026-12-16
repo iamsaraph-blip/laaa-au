@@ -12,13 +12,19 @@ export async function onRequestGet(context) {
   const { env } = context;
   try {
     const { results } = await env.DB.prepare(
-      `SELECT id, member_name, business_name, category, city, description, contact, website, created_at
+      `SELECT *
        FROM businesses
        WHERE status = 'published' AND deleted_at IS NULL
        ORDER BY business_name ASC
        LIMIT 200`
     ).all();
-    return json({ ok: true, businesses: results || [] });
+    const businesses = (results || []).map((b) => {
+      let keys = [];
+      try { keys = JSON.parse(b.image_keys || '[]'); } catch { keys = []; }
+      const { image_keys, ...rest } = b;
+      return { ...rest, image_urls: keys.map((k) => '/media/' + k) };
+    });
+    return json({ ok: true, businesses });
   } catch {
     return json({ ok: true, businesses: [] });
   }

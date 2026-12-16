@@ -404,3 +404,9 @@ ALTER TABLE news ADD COLUMN deleted_at TEXT;
 - **英文版关于页：** `about-en.html`，关于页底部有 English version 链接；导航仍是中文。
 - **sitemap.xml / robots.txt / 404.html：** 方便搜索引擎收录；robots 屏蔽 admin、email、api。
 - 章程/财务公开页按 Zhang 2026-12-16 决定暂不做。
+
+## 二十四、多图与新闻置顶（2026-12-16）
+
+- **校友故事多图：** 投稿配图可多选（最多 9 张，每张 ≤5MB），存 R2 `highlights/` 前缀，`highlights.image_keys` 存 JSON 数组（懒迁移加列，`image_key` 保留第一张兼容旧数据）。列表接口返回 `image_urls` 数组，校友华彩页以照片墙显示，管理区审核时看缩略图。审批流程不变（待审核→发布）。
+- **企业名录多图：** 登记表单加企业图片（可多选，最多 9 张），`submit-business` 改 multipart，图片存 R2 `businesses/` 前缀，`businesses.image_keys` JSON 数组。企业卡片和管理区审核均显示图片。审批流程不变。
+- **新闻置顶：** `news.pinned` 列（懒迁移，ensurePinned 在 api/news.js、admin/news.js、admin/pin-news.js 三处）。管理区文章管理每篇有「置顶/取消置顶」按钮（`POST /api/admin/pin-news`）；公开新闻列表置顶排最前，标题前带「置顶」标签，首页新闻栏同步。

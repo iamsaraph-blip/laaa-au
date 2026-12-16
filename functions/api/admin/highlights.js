@@ -20,15 +20,18 @@ export async function onRequestGet(context) {
   if (err) return json({ ok: false, error: err }, 401);
   try {
     const { results } = await env.DB.prepare(
-      `SELECT id, name, graduation_year, faculty, title, body, image_key, status, created_at
+      `SELECT *
        FROM highlights WHERE deleted_at IS NULL
        ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC, id DESC
        LIMIT 200`
     ).all();
-    const highlights = (results || []).map((h) => ({
-      ...h,
-      image_url: h.image_key ? '/media/' + h.image_key : null,
-    }));
+    const highlights = (results || []).map((h) => {
+      let keys = [];
+      try { keys = JSON.parse(h.image_keys || '[]'); } catch { keys = []; }
+      if (!keys.length && h.image_key) keys = [h.image_key];
+      const { image_keys, ...rest } = h;
+      return { ...rest, image_urls: keys.map((k) => '/media/' + k) };
+    });
     return json({ ok: true, highlights });
   } catch {
     return json({ ok: true, highlights: [] });
