@@ -1,5 +1,6 @@
 // POST /api/admin/trash-action — 回收站操作：恢复 / 彻底删除（理事用）
-// Body (JSON): { type: 'member' | 'news', id, action: 'restore' | 'purge' }
+// Body (JSON): { type: 'member'|'news'|'highlight'|'business', id,
+//   action: 'restore' | 'purge' }
 // 需要请求头 X-Admin-Token。只对回收站里的行（deleted_at 非空）有效。
 // 恢复新闻时，如果是微信同步来的文章，会把它的 wechat_article_id
 // 从 wechat_deleted_ids 里移除，之后同步可正常更新它；
@@ -25,10 +26,10 @@ export async function onRequestPost(context) {
 
   let body;
   try { body = await context.request.json(); } catch { return json({ ok: false, error: '请求体不是有效的 JSON' }, 400); }
-  const type = body.type === 'member' ? 'members' : body.type === 'news' ? 'news' : null;
+  const type = { member: 'members', news: 'news', highlight: 'highlights', business: 'businesses' }[body.type] || null;
   const id = Number(body.id);
   const action = body.action === 'restore' ? 'restore' : body.action === 'purge' ? 'purge' : null;
-  if (!type) return json({ ok: false, error: 'type 只能是 member 或 news' }, 400);
+  if (!type) return json({ ok: false, error: 'type 只能是 member / news / highlight / business' }, 400);
   if (!Number.isInteger(id) || id <= 0) return json({ ok: false, error: '缺少编号' }, 400);
   if (!action) return json({ ok: false, error: 'action 只能是 restore 或 purge' }, 400);
 

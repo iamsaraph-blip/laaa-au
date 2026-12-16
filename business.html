@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>校友企业名录 | 兰州大学澳大利亚校友会</title>
+<meta name="description" content="校友企业名录 — 在澳兰大校友创办或经营的企业，欢迎登记，理事审核后发布。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="兰州大学澳大利亚校友会">
+<meta property="og:title" content="校友企业名录 | 兰州大学澳大利亚校友会">
+<meta property="og:description" content="校友企业名录 — 在澳兰大校友创办或经营的企业，欢迎登记，理事审核后发布。">
+<meta property="og:url" content="https://laaa.au/business">
+<meta property="og:image" content="https://laaa.au/images/founding-flag.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<script src="site.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <div class="brand">兰州大学澳大利亚校友会<small>Lanzhou University Alumni Association in Australia · laaa.au</small></div>
+    <nav><a href="index.html">首页</a><a href="about.html">关于</a><a href="org.html">组织架构</a><a href="news.html">新闻</a><a href="highlights.html">校友华彩</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="business.html" class="active">企业名录</a><a href="contact.html">联系</a></nav>
+  </div>
+</header>
+
+<div class="hero slim">
+  <div class="wrap">
+    <h1>校友企业名录</h1>
+    <div class="en">Alumni Businesses</div>
+  </div>
+</div>
+
+<main>
+  <section>
+    <div class="wrap">
+      <p>这里列出在澳兰大校友创办或经营的企业，方便校友之间互相支持。企业信息由校友自行提供，校友会不对其产品与服务背书，请自行核实。</p>
+      <div id="business-list"><div class="empty"><strong>暂无登记企业</strong>欢迎在下方登记你的企业，理事审核通过后会显示在这里。</div></div>
+
+      <div class="card" style="margin-top:24px">
+        <h3>登记我的企业</h3>
+        <form id="business-form">
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:140px"><label for="biz-member">校友姓名 *</label><input id="biz-member" required maxlength="50"></div>
+            <div style="flex:1;min-width:180px"><label for="biz-name">企业名称 *</label><input id="biz-name" required maxlength="100"></div>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:140px"><label for="biz-category">行业</label><input id="biz-category" maxlength="50" placeholder="例如 餐饮、医疗、IT、地产"></div>
+            <div style="flex:1;min-width:140px"><label for="biz-city">所在城市</label><input id="biz-city" maxlength="50" placeholder="例如 Melbourne"></div>
+          </div>
+          <label for="biz-desc">简介</label><textarea id="biz-desc" maxlength="500" rows="3" placeholder="一两句话介绍你的企业"></textarea>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:160px"><label for="biz-contact">联系方式（公开显示）</label><input id="biz-contact" maxlength="100" placeholder="电话 / 邮箱 / 微信"></div>
+            <div style="flex:1;min-width:160px"><label for="biz-website">网址</label><input id="biz-website" maxlength="300" placeholder="例如 example.com.au"></div>
+          </div>
+          <p style="margin-top:14px"><button class="btn secondary" type="submit">提交登记</button></p>
+          <div class="msg" id="business-msg" role="status"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>兰州大学澳大利亚校友会 · Lanzhou University Alumni Association in Australia · laaa.au</p>
+    <p>本网站不收费。时间按 Australia/Melbourne 显示。 · <a href="admin.html">理事管理区</a></p>
+  </div>
+</footer>
+
+<script>
+async function loadBusinesses() {
+  const box = document.getElementById('business-list');
+  try {
+    const r = await fetch('/api/businesses');
+    const d = await r.json();
+    if (!d.ok || !d.businesses || d.businesses.length === 0) return;
+    box.innerHTML = '<div class="grid">' + d.businesses.map((b) => '<div class="card"><h3>' + esc(b.business_name) + '</h3>'
+      + '<p class="meta">' + esc(b.member_name)
+      + (b.category ? ' · ' + esc(b.category) : '')
+      + (b.city ? ' · ' + esc(b.city) : '') + '</p>'
+      + (b.description ? '<p>' + esc(b.description) + '</p>' : '')
+      + (b.contact ? '<p class="meta">' + esc(b.contact) + '</p>' : '')
+      + (b.website ? '<p class="more"><a href="' + esc(b.website) + '" target="_blank" rel="noopener noreferrer">访问网站 →</a></p>' : '')
+      + '</div>').join('') + '</div>';
+  } catch { /* 离线打开时保持空状态 */ }
+}
+loadBusinesses();
+
+document.getElementById('business-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('business-msg');
+  try {
+    const r = await fetch('/api/submit-business', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        member_name: document.getElementById('biz-member').value.trim(),
+        business_name: document.getElementById('biz-name').value.trim(),
+        category: document.getElementById('biz-category').value.trim(),
+        city: document.getElementById('biz-city').value.trim(),
+        description: document.getElementById('biz-desc').value.trim(),
+        contact: document.getElementById('biz-contact').value.trim(),
+        website: document.getElementById('biz-website').value.trim(),
+      }),
+    });
+    const d = await r.json();
+    showMsg(msg, d.ok, d.ok ? d.message : (d.error || '提交失败，请稍后再试'));
+    if (d.ok) e.target.reset();
+  } catch { showMsg(msg, false, '提交失败，请稍后再试'); }
+});
+</script>
+</body>
+</html>

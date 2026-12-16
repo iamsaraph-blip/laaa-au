@@ -1,7 +1,7 @@
 // GET /api/admin/trash — 回收站列表（理事用）
-// 返回已删除（deleted_at 非空）的会员和新闻，按删除时间倒序。
-// 会员含全部信息（编辑恢复用），新闻含正文（编辑恢复用）。
-// 需要请求头 X-Admin-Token。
+// 返回已删除（deleted_at 非空）的会员、新闻、校友华彩投稿、企业登记，
+// 按删除时间倒序。会员含全部信息（编辑恢复用），新闻含正文（编辑恢复用）。
+// highlights / businesses 表还没建时对应列表为空。需要 X-Admin-Token。
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -34,7 +34,31 @@ export async function onRequestGet(context) {
        FROM news WHERE deleted_at IS NOT NULL
        ORDER BY deleted_at DESC, id DESC LIMIT 200`
     ).all();
-    return json({ ok: true, members: members.results || [], news: news.results || [] });
+    let highlights = [];
+    try {
+      const r = await env.DB.prepare(
+        `SELECT id, name, title, status, created_at, deleted_at
+         FROM highlights WHERE deleted_at IS NOT NULL
+         ORDER BY deleted_at DESC, id DESC LIMIT 200`
+      ).all();
+      highlights = r.results || [];
+    } catch { /* 表还没建 */ }
+    let businesses = [];
+    try {
+      const r = await env.DB.prepare(
+        `SELECT id, member_name, business_name, status, created_at, deleted_at
+         FROM businesses WHERE deleted_at IS NOT NULL
+         ORDER BY deleted_at DESC, id DESC LIMIT 200`
+      ).all();
+      businesses = r.results || [];
+    } catch { /* 表还没建 */ }
+    return json({
+      ok: true,
+      members: members.results || [],
+      news: news.results || [],
+      highlights,
+      businesses,
+    });
   } catch {
     return json({ ok: false, error: '加载失败，请稍后再试', members: [], news: [] }, 500);
   }

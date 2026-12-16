@@ -20,7 +20,7 @@
 <header>
   <div class="topbar">
     <div class="brand">兰州大学澳大利亚校友会<small>Lanzhou University Alumni Association in Australia · laaa.au</small></div>
-    <nav><a href="index.html">首页</a><a href="about.html">关于</a><a href="org.html">组织架构</a><a href="news.html">新闻</a><a href="highlights.html" class="active">校友华彩</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="contact.html">联系</a></nav>
+    <nav><a href="index.html">首页</a><a href="about.html">关于</a><a href="org.html">组织架构</a><a href="news.html">新闻</a><a href="highlights.html" class="active">校友华彩</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="business.html">企业名录</a><a href="contact.html">联系</a></nav>
   </div>
 </header>
 
@@ -41,6 +41,26 @@
         <figure><img src="images/founding-speech.jpg" alt="成立仪式现场，陈俊杰师兄讲话"><figcaption>成立仪式现场 · 陈俊杰师兄讲话</figcaption></figure>
         <figure><img src="images/founding-outdoor.jpg" alt="成立仪式后校友合影，化学系校友人数很多"><figcaption>成立仪式后校友合影 · 化学系校友人数很多</figcaption></figure>
       </div>
+
+      <h2 style="margin-top:32px">校友故事</h2>
+      <div id="highlight-list"><div class="empty"><strong>暂无校友投稿</strong>欢迎在下方分享你的故事，理事审核通过后会显示在这里。</div></div>
+
+      <div class="card" style="margin-top:24px">
+        <h3>我要投稿</h3>
+        <p>分享你的求学、工作、创业或生活故事，让在澳校友互相认识。投稿经理事审核后发布。</p>
+        <form id="highlight-form">
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:140px"><label for="hl-name">姓名 *</label><input id="hl-name" required maxlength="50"></div>
+            <div style="flex:1;min-width:110px"><label for="hl-year">入学年份</label><input id="hl-year" type="number" min="1949" max="2030" placeholder="例如 2005"></div>
+            <div style="flex:1;min-width:160px"><label for="hl-faculty">院系 / 专业</label><input id="hl-faculty" maxlength="100"></div>
+          </div>
+          <label for="hl-title">标题 *</label><input id="hl-title" required maxlength="100">
+          <label for="hl-body">正文 *</label><textarea id="hl-body" required maxlength="5000" rows="6" placeholder="写下你的故事……"></textarea>
+          <label for="hl-image">配图（选填，一张，5 MB 以内）</label><input id="hl-image" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+          <p style="margin-top:14px"><button class="btn secondary" type="submit">提交投稿</button></p>
+          <div class="msg" id="highlight-msg" role="status"></div>
+        </form>
+      </div>
     </div>
   </section>
 
@@ -53,5 +73,43 @@
   </div>
 </footer>
 
+<script>
+async function loadHighlights() {
+  const box = document.getElementById('highlight-list');
+  try {
+    const r = await fetch('/api/highlights');
+    const d = await r.json();
+    if (!d.ok || !d.highlights || d.highlights.length === 0) return;
+    box.innerHTML = d.highlights.map((h) => '<div class="card"><h3>' + esc(h.title) + '</h3>'
+      + '<p class="meta">' + esc(h.name)
+      + (h.graduation_year ? ' · ' + esc(h.graduation_year) + ' 级' : '')
+      + (h.faculty ? ' · ' + esc(h.faculty) : '')
+      + ' · ' + fmtDay(h.created_at) + '</p>'
+      + (h.image_url ? '<p><img src="' + esc(h.image_url) + '" alt="" style="max-width:100%;border-radius:12px"></p>' : '')
+      + String(h.body || '').split(/\n+/).filter((p) => p.trim()).map((p) => '<p>' + esc(p) + '</p>').join('')
+      + '</div>').join('');
+  } catch { /* 离线打开时保持空状态 */ }
+}
+loadHighlights();
+
+document.getElementById('highlight-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('highlight-msg');
+  const fd = new FormData();
+  fd.append('name', document.getElementById('hl-name').value.trim());
+  fd.append('graduation_year', document.getElementById('hl-year').value.trim());
+  fd.append('faculty', document.getElementById('hl-faculty').value.trim());
+  fd.append('title', document.getElementById('hl-title').value.trim());
+  fd.append('body', document.getElementById('hl-body').value.trim());
+  const file = document.getElementById('hl-image').files[0];
+  if (file) fd.append('image', file);
+  try {
+    const r = await fetch('/api/submit-highlight', { method: 'POST', body: fd });
+    const d = await r.json();
+    showMsg(msg, d.ok, d.ok ? d.message : (d.error || '提交失败，请稍后再试'));
+    if (d.ok) e.target.reset();
+  } catch { showMsg(msg, false, '提交失败，请稍后再试'); }
+});
+</script>
 </body>
 </html>

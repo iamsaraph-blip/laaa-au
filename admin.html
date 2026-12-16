@@ -15,7 +15,7 @@
 <header>
   <div class="topbar">
     <div class="brand">兰州大学澳大利亚校友会<small>Lanzhou University Alumni Association in Australia · laaa.au</small></div>
-    <nav><a href="index.html">首页</a><a href="about.html">关于</a><a href="org.html">组织架构</a><a href="news.html">新闻</a><a href="highlights.html">校友华彩</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="contact.html">联系</a></nav>
+    <nav><a href="index.html">首页</a><a href="about.html">关于</a><a href="org.html">组织架构</a><a href="news.html">新闻</a><a href="highlights.html">校友华彩</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="business.html">企业名录</a><a href="contact.html">联系</a></nav>
   </div>
 </header>
 
@@ -137,6 +137,22 @@
         </p>
         <div id="member-list" style="margin-top:14px"></div>
         <div class="msg" id="member-msg" role="status"></div>
+      </div>
+
+      <div class="card">
+        <h3>校友华彩管理</h3>
+        <p>校友在校友华彩页的投稿在这里审核：通过后发布到校友华彩页，拒绝后不显示，删除进回收站。</p>
+        <p style="margin-top:14px"><button class="btn secondary" type="button" id="load-highlights">加载投稿列表</button></p>
+        <div id="highlight-admin-list" style="margin-top:14px"></div>
+        <div class="msg" id="highlight-admin-msg" role="status"></div>
+      </div>
+
+      <div class="card">
+        <h3>企业名录管理</h3>
+        <p>校友登记的企业在这里审核：通过后发布到企业名录页，拒绝后不显示，删除进回收站。</p>
+        <p style="margin-top:14px"><button class="btn secondary" type="button" id="load-businesses">加载企业列表</button></p>
+        <div id="business-admin-list" style="margin-top:14px"></div>
+        <div class="msg" id="business-admin-msg" role="status"></div>
       </div>
 
       <div class="card">
@@ -573,9 +589,11 @@ async function loadTrash() {
     const r = await fetch('/api/admin/trash', { headers: { 'X-Admin-Token': document.getElementById('admin-token').value.trim() } });
     const d = await r.json();
     if (!d.ok) { showMsg(msg, false, d.error || '加载失败'); return; }
-    cachedTrash = { members: d.members || [], news: d.news || [] };
-    showMsg(msg, true, '已删除会员 ' + cachedTrash.members.length + ' 人 · 已删除新闻 ' + cachedTrash.news.length + ' 篇');
-    if (cachedTrash.members.length === 0 && cachedTrash.news.length === 0) {
+    cachedTrash = { members: d.members || [], news: d.news || [], highlights: d.highlights || [], businesses: d.businesses || [] };
+    showMsg(msg, true, '已删除会员 ' + cachedTrash.members.length + ' 人 · 已删除新闻 ' + cachedTrash.news.length + ' 篇'
+      + ' · 已删除投稿 ' + cachedTrash.highlights.length + ' 篇 · 已删除企业 ' + cachedTrash.businesses.length + ' 家');
+    if (cachedTrash.members.length === 0 && cachedTrash.news.length === 0
+      && cachedTrash.highlights.length === 0 && cachedTrash.businesses.length === 0) {
       box.innerHTML = '<div class="empty"><strong>回收站是空的</strong>删除的会员和新闻会显示在这里。</div>';
       return;
     }
@@ -596,6 +614,18 @@ async function loadTrash() {
         + '<p><button class="small-btn" data-trash-news-edit="' + n.id + '">编辑</button> '
         + '<button class="small-btn approve" data-trash-action="restore" data-trash-type="news" data-trash-id="' + n.id + '">恢复</button> '
         + '<button class="small-btn reject" data-trash-action="purge" data-trash-type="news" data-trash-id="' + n.id + '" data-trash-name="' + esc(n.title) + '">彻底删除</button></p></div>').join('');
+    }
+    if (cachedTrash.highlights.length) {
+      html += '<h4>已删除校友华彩投稿</h4>' + cachedTrash.highlights.map((h) => '<div class="card"><b>' + esc(h.title) + '</b> '
+        + '<span class="meta">' + esc(h.name) + ' · 删除于 ' + fmtDate(h.deleted_at) + '</span>'
+        + '<p><button class="small-btn approve" data-trash-action="restore" data-trash-type="highlight" data-trash-id="' + h.id + '">恢复</button> '
+        + '<button class="small-btn reject" data-trash-action="purge" data-trash-type="highlight" data-trash-id="' + h.id + '" data-trash-name="' + esc(h.title) + '">彻底删除</button></p></div>').join('');
+    }
+    if (cachedTrash.businesses.length) {
+      html += '<h4>已删除企业登记</h4>' + cachedTrash.businesses.map((b) => '<div class="card"><b>' + esc(b.business_name) + '</b> '
+        + '<span class="meta">' + esc(b.member_name) + ' · 删除于 ' + fmtDate(b.deleted_at) + '</span>'
+        + '<p><button class="small-btn approve" data-trash-action="restore" data-trash-type="business" data-trash-id="' + b.id + '">恢复</button> '
+        + '<button class="small-btn reject" data-trash-action="purge" data-trash-type="business" data-trash-id="' + b.id + '" data-trash-name="' + esc(b.business_name) + '">彻底删除</button></p></div>').join('');
     }
     box.innerHTML = html;
     box.querySelectorAll('[data-trash-member-edit]').forEach((btn) => btn.addEventListener('click', () => {
@@ -657,6 +687,76 @@ document.getElementById('backup-email').addEventListener('click', async () => {
     showMsg(msg, d.ok, d.ok ? d.message : (d.error || '发送失败'));
   } catch { showMsg(msg, false, '发送失败，请稍后再试'); }
 });
+
+// 校友华彩管理：投稿审核
+const hlStatusText = { pending: '待审核', published: '已发布', rejected: '已拒绝' };
+async function loadAdminHighlights() {
+  const box = document.getElementById('highlight-admin-list');
+  const msg = document.getElementById('highlight-admin-msg');
+  try {
+    const r = await fetch('/api/admin/highlights', { headers: { 'X-Admin-Token': document.getElementById('admin-token').value.trim() } });
+    const d = await r.json();
+    if (!d.ok) { showMsg(msg, false, d.error || '加载失败'); return; }
+    const list = d.highlights || [];
+    showMsg(msg, true, '共 ' + list.length + ' 篇投稿');
+    if (list.length === 0) { box.innerHTML = '<div class="empty"><strong>还没有投稿</strong>校友在校友华彩页投稿后会显示在这里。</div>'; return; }
+    box.innerHTML = list.map((h) => '<div class="card"><b>' + esc(h.title) + '</b> '
+      + '<span class="meta">' + esc(h.name)
+      + (h.graduation_year ? ' · ' + esc(h.graduation_year) + ' 级' : '')
+      + (h.faculty ? ' · ' + esc(h.faculty) : '')
+      + ' · ' + hlStatusText[h.status] + ' · ' + fmtDay(h.created_at) + '</span>'
+      + (h.image_url ? '<p><img src="' + esc(h.image_url) + '" alt="" style="max-width:320px;border-radius:12px"></p>' : '')
+      + '<p>' + esc(String(h.body || '').slice(0, 300)) + (String(h.body || '').length > 300 ? '…' : '') + '</p>'
+      + '<p>'
+      + (h.status !== 'published' ? '<button class="small-btn approve" data-hl-action="publish" data-hl-id="' + h.id + '">发布</button> ' : '')
+      + (h.status !== 'rejected' ? '<button class="small-btn reject" data-hl-action="reject" data-hl-id="' + h.id + '">拒绝</button> ' : '')
+      + '<button class="small-btn reject" data-hl-action="delete" data-hl-id="' + h.id + '">删除</button></p></div>').join('');
+    box.querySelectorAll('[data-hl-action]').forEach((btn) => btn.addEventListener('click', async () => {
+      try {
+        const rr = await fetch('/api/admin/review-highlight', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id: Number(btn.dataset.hlId), action: btn.dataset.hlAction }) });
+        const dd = await rr.json();
+        showMsg(msg, dd.ok, dd.ok ? dd.message : (dd.error || '操作失败'));
+        if (dd.ok) loadAdminHighlights();
+      } catch { showMsg(msg, false, '操作失败，请稍后再试'); }
+    }));
+  } catch { showMsg(msg, false, '加载失败，请稍后再试'); }
+}
+document.getElementById('load-highlights').addEventListener('click', loadAdminHighlights);
+
+// 企业名录管理：登记审核
+async function loadAdminBusinesses() {
+  const box = document.getElementById('business-admin-list');
+  const msg = document.getElementById('business-admin-msg');
+  try {
+    const r = await fetch('/api/admin/businesses', { headers: { 'X-Admin-Token': document.getElementById('admin-token').value.trim() } });
+    const d = await r.json();
+    if (!d.ok) { showMsg(msg, false, d.error || '加载失败'); return; }
+    const list = d.businesses || [];
+    showMsg(msg, true, '共 ' + list.length + ' 家企业');
+    if (list.length === 0) { box.innerHTML = '<div class="empty"><strong>还没有企业登记</strong>校友在企业名录页登记后会显示在这里。</div>'; return; }
+    box.innerHTML = list.map((b) => '<div class="card"><b>' + esc(b.business_name) + '</b> '
+      + '<span class="meta">' + esc(b.member_name)
+      + (b.category ? ' · ' + esc(b.category) : '')
+      + (b.city ? ' · ' + esc(b.city) : '')
+      + ' · ' + hlStatusText[b.status] + ' · ' + fmtDay(b.created_at) + '</span>'
+      + (b.description ? '<p>' + esc(b.description) + '</p>' : '')
+      + (b.contact ? '<p class="meta">' + esc(b.contact) + '</p>' : '')
+      + (b.website ? '<p class="meta">' + esc(b.website) + '</p>' : '')
+      + '<p>'
+      + (b.status !== 'published' ? '<button class="small-btn approve" data-biz-action="publish" data-biz-id="' + b.id + '">发布</button> ' : '')
+      + (b.status !== 'rejected' ? '<button class="small-btn reject" data-biz-action="reject" data-biz-id="' + b.id + '">拒绝</button> ' : '')
+      + '<button class="small-btn reject" data-biz-action="delete" data-biz-id="' + b.id + '">删除</button></p></div>').join('');
+    box.querySelectorAll('[data-biz-action]').forEach((btn) => btn.addEventListener('click', async () => {
+      try {
+        const rr = await fetch('/api/admin/review-business', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id: Number(btn.dataset.bizId), action: btn.dataset.bizAction }) });
+        const dd = await rr.json();
+        showMsg(msg, dd.ok, dd.ok ? dd.message : (dd.error || '操作失败'));
+        if (dd.ok) loadAdminBusinesses();
+      } catch { showMsg(msg, false, '操作失败，请稍后再试'); }
+    }));
+  } catch { showMsg(msg, false, '加载失败，请稍后再试'); }
+}
+document.getElementById('load-businesses').addEventListener('click', loadAdminBusinesses);
 </script>
 </body>
 </html>

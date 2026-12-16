@@ -67,7 +67,7 @@ function approvalEmail(m) {
     '',
     '校友会目前不收会费，接受捐赠，活动费用 AA。期待在活动中与您见面！',
     '',
-    '如需更新个人信息，请回复本邮件，或联系 info@laaa.au。',
+    '如需更新个人信息，可在网站自助修改：https://laaa.au/profile.html （输入注册邮箱，收到链接点开即可改）。',
     '',
     '兰州大学澳大利亚校友会理事会',
     'https://laaa.au',
@@ -79,7 +79,7 @@ function approvalEmail(m) {
     + p('您的姓名、入学年份（' + escHtml(m.graduation_year) + ' 级）、院系（' + escHtml(m.faculty) + '）和所在城市（' + escHtml(m.city) + '）已公布在<a href="https://laaa.au/directory" style="color:#16365c;">网站会员名录</a>中，方便校友们互相联系。')
     + p('校友会 2025 年 8 月在悉尼成立，汇聚在澳的兰大校友。活动通知和校友动态会在<a href="https://laaa.au/news" style="color:#16365c;">网站新闻栏</a>发布，也欢迎关注<a href="https://laaa.au/highlights" style="color:#16365c;">校友华彩</a>，看看校友们的故事。')
     + p('校友会目前不收会费，接受捐赠，活动费用 AA。期待在活动中与您见面！')
-    + '<p style="margin:0 0 16px;">如需更新个人信息，请回复本邮件，或联系 <a href="mailto:info@laaa.au" style="color:#16365c;">info@laaa.au</a>。</p>'
+    + '<p style="margin:0 0 16px;">如需更新个人信息，可在网站<a href="https://laaa.au/profile.html" style="color:#16365c;">自助修改</a>（输入注册邮箱，收到链接点开即可改）。</p>'
     + '<p style="margin:0;">兰州大学澳大利亚校友会理事会<br><a href="https://laaa.au" style="color:#16365c;">laaa.au</a></p>'
   );
   return { subject, html, text };

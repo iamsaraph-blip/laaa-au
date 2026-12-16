@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>修改我的资料 | 兰州大学澳大利亚校友会</title>
+<meta name="description" content="会员自助修改资料 — 输入注册邮箱，收到修改链接后更新姓名、院系、城市等信息。">
+<link rel="stylesheet" href="style.css">
+<script src="site.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <div class="brand">兰州大学澳大利亚校友会<small>Lanzhou University Alumni Association in Australia · laaa.au</small></div>
+    <nav><a href="index.html">首页</a><a href="about.html">关于</a><a href="org.html">组织架构</a><a href="news.html">新闻</a><a href="highlights.html">校友华彩</a><a href="join.html">入会</a><a href="directory.html">名录</a><a href="business.html">企业名录</a><a href="contact.html">联系</a></nav>
+  </div>
+</header>
+
+<div class="hero slim">
+  <div class="wrap">
+    <h1>修改我的资料</h1>
+    <div class="en">Update my profile</div>
+  </div>
+</div>
+
+<main>
+  <section>
+    <div class="wrap">
+      <div class="card" id="request-card">
+        <p>已经是会员、资料有变化（搬家、换微信、换邮箱）？输入你入会时填的邮箱，我们把修改链接发到该邮箱，点开就能改，不用找理事。</p>
+        <form id="request-form">
+          <label for="req-email">注册邮箱 *</label>
+          <input id="req-email" type="email" required autocomplete="email" placeholder="入会时填的邮箱">
+          <p style="margin-top:14px"><button class="btn secondary" type="submit">发送修改链接</button></p>
+          <div class="msg" id="request-msg" role="status"></div>
+        </form>
+        <p class="hint">还没入会？先到<a href="join.html">入会页</a>申请。邮箱换了、收不到链接，请联系 <a href="mailto:info@laaa.au">info@laaa.au</a>。</p>
+      </div>
+
+      <div class="card" id="edit-card" style="display:none">
+        <form id="edit-form">
+          <label for="pf-name">姓名 *</label><input id="pf-name" required maxlength="50">
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:120px"><label for="pf-year">入学年份 *</label><input id="pf-year" type="number" min="1949" max="2030" required></div>
+            <div style="flex:1;min-width:160px"><label for="pf-faculty">院系 / 专业 *</label><input id="pf-faculty" required maxlength="100"></div>
+            <div style="flex:1;min-width:140px"><label for="pf-city">所在城市 *</label><input id="pf-city" required maxlength="100"></div>
+          </div>
+          <label for="pf-wechat">微信号（仅理事可见）</label><input id="pf-wechat" maxlength="100">
+          <label for="pf-email">邮箱 *（仅理事可见；改了以后修改链接发到新邮箱）</label><input id="pf-email" type="email" required>
+          <label for="pf-visibility">名录公开范围</label>
+          <select id="pf-visibility">
+            <option value="name_faculty_city">姓名 + 入学年份 + 院系 + 城市</option>
+            <option value="name_year">仅姓名 + 入学年份</option>
+            <option value="private">不公开（名录里不显示我）</option>
+          </select>
+          <p style="margin-top:14px"><label style="display:inline"><input id="pf-optin" type="checkbox" style="width:auto"> 同意接收校友会群发邮件</label></p>
+          <p style="margin-top:14px"><button class="btn secondary" type="submit">保存修改</button></p>
+          <div class="msg" id="edit-msg" role="status"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>兰州大学澳大利亚校友会 · Lanzhou University Alumni Association in Australia · laaa.au</p>
+    <p>本网站不收费。时间按 Australia/Melbourne 显示。 · <a href="admin.html">理事管理区</a></p>
+  </div>
+</footer>
+
+<script>
+const editToken = new URLSearchParams(location.search).get('token') || '';
+
+document.getElementById('request-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('request-msg');
+  try {
+    const r = await fetch('/api/request-edit-link', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: document.getElementById('req-email').value.trim() }),
+    });
+    const d = await r.json();
+    showMsg(msg, d.ok, d.ok ? d.message : (d.error || '发送失败，请稍后再试'));
+  } catch { showMsg(msg, false, '发送失败，请稍后再试'); }
+});
+
+async function loadProfile() {
+  if (!editToken) return;
+  const msg = document.getElementById('edit-msg');
+  try {
+    const r = await fetch('/api/member-self?token=' + encodeURIComponent(editToken));
+    const d = await r.json();
+    if (!d.ok) {
+      document.getElementById('edit-card').style.display = '';
+      showMsg(msg, false, d.error || '链接无效或已过期');
+      return;
+    }
+    const m = d.member;
+    document.getElementById('request-card').style.display = 'none';
+    document.getElementById('edit-card').style.display = '';
+    document.getElementById('pf-name').value = m.name || '';
+    document.getElementById('pf-year').value = m.graduation_year || '';
+    document.getElementById('pf-faculty').value = m.faculty || '';
+    document.getElementById('pf-city').value = m.city || '';
+    document.getElementById('pf-wechat').value = m.wechat || '';
+    document.getElementById('pf-email').value = m.email || '';
+    document.getElementById('pf-visibility').value = m.visibility || 'name_faculty_city';
+    document.getElementById('pf-optin').checked = !!m.email_opt_in;
+  } catch {
+    document.getElementById('edit-card').style.display = '';
+    showMsg(msg, false, '加载失败，请稍后再试');
+  }
+}
+loadProfile();
+
+document.getElementById('edit-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('edit-msg');
+  try {
+    const r = await fetch('/api/member-self', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: editToken,
+        name: document.getElementById('pf-name').value.trim(),
+        graduation_year: Number(document.getElementById('pf-year').value),
+        faculty: document.getElementById('pf-faculty').value.trim(),
+        city: document.getElementById('pf-city').value.trim(),
+        wechat: document.getElementById('pf-wechat').value.trim(),
+        email: document.getElementById('pf-email').value.trim(),
+        visibility: document.getElementById('pf-visibility').value,
+        email_opt_in: document.getElementById('pf-optin').checked ? 1 : 0,
+      }),
+    });
+    const d = await r.json();
+    showMsg(msg, d.ok, d.ok ? d.message + '。名录已同步更新。' : (d.error || '保存失败'));
+  } catch { showMsg(msg, false, '保存失败，请稍后再试'); }
+});
+</script>
+</body>
+</html>

@@ -394,3 +394,13 @@ ALTER TABLE news ADD COLUMN deleted_at TEXT;
 - **访问统计：** Cloudflare Web Analytics（免费），在 Dashboard 里给 Pages 项目开启后自动注入统计脚本；国内访客加载不到统计脚本也不影响看页面。
 - **数据备份：** `GET /api/admin/export`（管理员密钥）下载 JSON；`POST /api/admin/export?email=1`（管理员密钥或 `X-Cron-Secret`）把备份作为附件发到管理员邮箱。GitHub Actions `weekly-backup.yml` 每周一早上自动发一份。备份含会员邮箱/微信，不要转发；不含 `admin_users`（密码哈希不进备份）。
 - **国内访问：** Cloudflare 免费版在大陆无节点，国内访客走香港/日本节点，能打开但较慢；公开页面不加载境外第三方资源。境内加速（China Network）需企业版 + ICP 备案，不做。国内传播主要靠微信公众号。
+
+## 二十三、中等投入包（2026-12-16）
+
+- **会员自助改资料：** `profile.html` 输入注册邮箱 → `POST /api/request-edit-link` 发修改链接（HMAC 签名 token，30 分钟有效，签名密钥用 `ADMIN_TOKEN`，不建表）→ `GET/POST /api/member-self` 查看/保存本人资料（可改公开范围和群发同意，不能改审核状态）。只给已审核会员发，邮箱不存在也返回同样提示防枚举。入口在入会页、名录页和欢迎邮件。token 生成/验证逻辑在 request-edit-link.js 与 member-self.js 各一份，改时同步；邮件外壳又多一份在 request-edit-link.js。
+- **校友华彩征稿：** 校友华彩页下方「校友故事」+ 投稿表单（可带一张配图 ≤5MB，存 R2 `highlights/` 前缀）。`POST /api/submit-highlight` 进待审核，`GET /api/highlights` 只出已发布；管理区「校友华彩管理」审核（发布/拒绝/删除进回收站）。`highlights` 表懒迁移（首次投稿自动建）。
+- **校友企业名录：** 新页面 `business.html`（导航加「企业名录」），登记表单 + 企业卡片，页面注明校友会不背书。`POST /api/submit-business`、`GET /api/businesses`、管理区「企业名录管理」审核。`businesses` 表懒迁移。
+- **回收站** 扩展到投稿和企业登记（`trash.js` / `trash-action.js` 的 type 加 highlight / business）。
+- **英文版关于页：** `about-en.html`，关于页底部有 English version 链接；导航仍是中文。
+- **sitemap.xml / robots.txt / 404.html：** 方便搜索引擎收录；robots 屏蔽 admin、email、api。
+- 章程/财务公开页按 Zhang 2026-12-16 决定暂不做。
