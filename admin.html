@@ -147,6 +147,14 @@
         <div class="msg" id="trash-msg" role="status"></div>
       </div>
 
+      <div class="card">
+        <h3>数据备份</h3>
+        <p>导出全部会员和新闻数据（JSON，含回收站里的记录）。系统每周一早上会自动把一份备份发到管理员邮箱；也可以在这里手动下载或立即发一份到邮箱。备份里有会员邮箱和微信，请妥善保管、不要转发。</p>
+        <p style="margin-top:14px"><button class="btn secondary" type="button" id="backup-download">下载备份</button>
+        <button class="btn secondary" type="button" id="backup-email">发一份到管理员邮箱</button></p>
+        <div class="msg" id="backup-msg" role="status"></div>
+      </div>
+
       </div><!-- /admin-tools -->
     </div>
   </section>
@@ -625,6 +633,30 @@ async function loadTrash() {
   } catch { showMsg(msg, false, '加载失败，请稍后再试'); }
 }
 document.getElementById('load-trash').addEventListener('click', loadTrash);
+
+// 数据备份：下载 JSON / 发到管理员邮箱
+document.getElementById('backup-download').addEventListener('click', async () => {
+  const msg = document.getElementById('backup-msg');
+  try {
+    const r = await fetch('/api/admin/export', { headers: { 'X-Admin-Token': document.getElementById('admin-token').value.trim() } });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); showMsg(msg, false, d.error || '导出失败'); return; }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'laaa-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showMsg(msg, true, '备份已下载');
+  } catch { showMsg(msg, false, '导出失败，请稍后再试'); }
+});
+document.getElementById('backup-email').addEventListener('click', async () => {
+  const msg = document.getElementById('backup-msg');
+  try {
+    const r = await fetch('/api/admin/export?email=1', { method: 'POST', headers: adminHeaders() });
+    const d = await r.json();
+    showMsg(msg, d.ok, d.ok ? d.message : (d.error || '发送失败'));
+  } catch { showMsg(msg, false, '发送失败，请稍后再试'); }
+});
 </script>
 </body>
 </html>

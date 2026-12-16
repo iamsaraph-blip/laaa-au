@@ -359,7 +359,7 @@ Cloudflare Pages Functions
 - 定时任务在 Actions 里失败、返回 401：`CRON_SECRET` 没设好或两边值不一致（Cloudflare Pages 和 GitHub Secrets 要同一个值），重新设一次，Pages 那边设完记得 Redeploy。
 - 返回“未配置 RESEND_API_KEY”：Pages 里 `RESEND_API_KEY` 没设好或没 Redeploy，按 §14 检查。
 - 即时提醒没收到：先看管理区里有没有这条申请（有 = 申请成功了，只是邮件没发）；再看 §14 的 Resend 设置；提醒邮件的发送记录记在 `email_sends` 表里（`campaign_id` 为空的那行），能看到是成功还是失败。
-- 注意：Resend 发件函数在 `apply.js`、`cron/pending-reminder.js`、`admin/send-email.js`、`admin/review-member.js` 里各有一份，改发件逻辑时四处要同步改。
+- 注意：Resend 发件函数在 `apply.js`、`cron/pending-reminder.js`、`admin/send-email.js`、`admin/review-member.js` 里各有一份（`admin/export.js` 另有一份带附件的），改发件逻辑时同步改。
 
 ## 二十、会员邮件（注册确认 + 审核通过欢迎 + 拒绝通知）
 
@@ -384,3 +384,13 @@ Cloudflare Pages Functions
 ALTER TABLE members ADD COLUMN deleted_at TEXT;
 ALTER TABLE news ADD COLUMN deleted_at TEXT;
 ```
+
+## 二十二、低成本改进包（2026-12-16）
+
+- **分享预览：** 8 个公开页面都加了 Open Graph 标签（标题、简介、授旗照片做分享图），链接转发到微信群/社交平台有像样的卡片。
+- **联系页：** 公布了联系邮箱 `info@laaa.au`。微信群二维码等理事会提供图片后再放（入会页、欢迎邮件同理）。
+- **名录筛选：** 名录页可按关键词（姓名/院系/入学年份）和城市筛选，纯前端过滤公开数据。
+- **图片压缩：** 成立仪式照片压到 1280px 宽、约 170K 一张（国内和手机打开更快）。图片文件不能用 push-files 推，换图走 GitHub 网页上传覆盖 `images/` 下同名文件。
+- **访问统计：** Cloudflare Web Analytics（免费），在 Dashboard 里给 Pages 项目开启后自动注入统计脚本；国内访客加载不到统计脚本也不影响看页面。
+- **数据备份：** `GET /api/admin/export`（管理员密钥）下载 JSON；`POST /api/admin/export?email=1`（管理员密钥或 `X-Cron-Secret`）把备份作为附件发到管理员邮箱。GitHub Actions `weekly-backup.yml` 每周一早上自动发一份。备份含会员邮箱/微信，不要转发；不含 `admin_users`（密码哈希不进备份）。
+- **国内访问：** Cloudflare 免费版在大陆无节点，国内访客走香港/日本节点，能打开但较慢；公开页面不加载境外第三方资源。境内加速（China Network）需企业版 + ICP 备案，不做。国内传播主要靠微信公众号。

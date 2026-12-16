@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>会员名录 | 兰州大学澳大利亚校友会</title>
 <meta name="description" content="会员名录 — 仅显示理事已审核、且本人同意公开的会员，不显示微信与邮箱。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="兰州大学澳大利亚校友会">
+<meta property="og:title" content="会员名录 | 兰州大学澳大利亚校友会">
+<meta property="og:description" content="会员名录 — 仅显示理事已审核、且本人同意公开的会员，不显示微信与邮箱。">
+<meta property="og:url" content="https://laaa.au/directory">
+<meta property="og:image" content="https://laaa.au/images/founding-flag.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 <script src="site.js"></script>
 </head>
@@ -27,6 +34,13 @@
 <main>
   <section id="directory">
     <div class="wrap">
+      <div class="card" id="directory-filter" style="display:none">
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="flex:2;min-width:160px"><label for="dir-q">搜索姓名 / 院系 / 入学年份</label><input id="dir-q" autocomplete="off" placeholder="例如 化学、2008"></div>
+          <div style="flex:1;min-width:130px"><label for="dir-city">城市</label><select id="dir-city"><option value="">全部城市</option></select></div>
+        </div>
+        <p class="hint" id="dir-count" style="margin-top:10px"></p>
+      </div>
       <div id="directory-list"><div class="empty"><strong>暂无公开会员</strong>校友提交入会申请、理事审核通过后，选择公开的会员会显示在这里。</div></div>
       <p class="hint">为保护隐私，名录中不显示微信与邮箱。想联系某位校友，请通过理事会转达。</p>
     </div>
@@ -42,13 +56,40 @@
 </footer>
 
 <script>
-async function loadDirectory() {
+let dirMembers = [];
+function renderDirectory() {
   const box = document.getElementById('directory-list');
+  const q = document.getElementById('dir-q').value.trim().toLowerCase();
+  const city = document.getElementById('dir-city').value;
+  const list = dirMembers.filter((m) => {
+    if (city && m.city !== city) return false;
+    if (!q) return true;
+    return [m.name, m.faculty, m.city, String(m.graduation_year || '')]
+      .some((v) => v && String(v).toLowerCase().includes(q));
+  });
+  document.getElementById('dir-count').textContent = '共 ' + dirMembers.length + ' 位公开会员'
+    + (list.length !== dirMembers.length ? '，筛选后 ' + list.length + ' 位' : '');
+  box.innerHTML = list.length
+    ? '<div class="card">' + list.map(memberRow).join('') + '</div>'
+    : '<div class="empty"><strong>没有符合条件的会员</strong>换个关键词或城市试试。</div>';
+}
+async function loadDirectory() {
   try {
     const r = await fetch('/api/directory');
     const d = await r.json();
     if (!d.ok || !d.members || d.members.length === 0) return;
-    box.innerHTML = '<div class="card">' + d.members.map(memberRow).join('') + '</div>';
+    dirMembers = d.members;
+    const cities = [...new Set(dirMembers.map((m) => m.city).filter(Boolean))].sort();
+    const sel = document.getElementById('dir-city');
+    cities.forEach((c) => {
+      const o = document.createElement('option');
+      o.value = c; o.textContent = c;
+      sel.appendChild(o);
+    });
+    document.getElementById('directory-filter').style.display = '';
+    document.getElementById('dir-q').addEventListener('input', renderDirectory);
+    sel.addEventListener('change', renderDirectory);
+    renderDirectory();
   } catch { /* 离线打开时保持空状态 */ }
 }
 loadDirectory();
