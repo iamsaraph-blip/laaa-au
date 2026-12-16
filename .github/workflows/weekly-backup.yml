@@ -1,0 +1,12 @@
+name: 每周数据备份
+on:
+  schedule:
+    - cron: '0 22 * * 0'
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 触发备份邮件
+        run: |
+          curl -fsS -X POST "https://laaa.au/api/admin/export?email=1" -H "X-Cron-Secret: ${{ secrets.CRON_SECRET }}"
